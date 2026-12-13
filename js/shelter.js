@@ -224,8 +224,13 @@ const speck=(g,w,h,n,a)=>{for(let i=0;i<n;i++){const v=Math.random()<.5?0:255;g.
 const stain=(g,w,h,n,col,a)=>{for(let i=0;i<n;i++){const x=Math.random()*w,y=Math.random()*h,r=10+Math.random()*60,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);}};
 const concDraw=(g,w,h)=>{g.fillStyle='#8a8c89';g.fillRect(0,0,w,h);speck(g,w,h,7000,.1);stain(g,w,h,14,'rgba(60,58,52,A)',.18);g.fillStyle='rgba(40,40,40,.55)';g.fillRect(0,0,w,3);g.fillRect(0,0,3,h);};
 const asphDraw=(g,w,h)=>{g.fillStyle='#34363a';g.fillRect(0,0,w,h);for(let i=0;i<22000;i++){const v=Math.random()<.5?20:120;g.fillStyle=`rgba(${v},${v},${v+4},${Math.random()*.18})`;g.fillRect(Math.random()*w,Math.random()*h,1,1);}stain(g,w,h,10,'rgba(18,18,20,A)',.22);};
-const concMat=(w,d)=>M(0xffffff,.9,0,{map:tileTex(256,256,concDraw,w/7.5,d/7.5)});
-const asphMat=(w,d)=>M(0xffffff,.9,0,{map:tileTex(256,256,asphDraw,w/5,d/5)});
+const PVI={},PVM=new Map();   // 2026-12-13: 바닥 무늬는 종류마다 3장만 그려 돌려 쓰고, 같은 반복 수의 재질은 공유 (예전엔 조각마다 새로 그려 로딩이 수 초 늦었음)
+function pvMat(k,draw,rx,ry){const qx=Math.max(.5,Math.round(rx*2)/2),qy=Math.max(.5,Math.round(ry*2)/2),key=k+qx+'x'+qy;let m=PVM.get(key);if(m)return m;
+  const I=PVI[k]||(PVI[k]=[0,1,2].map(()=>{const c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'),256,256);return c;}));
+  const t=new THREE.CanvasTexture(I[PVM.size%3]);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(qx,qy);
+  m=M(0xffffff,.9,0,{map:t});PVM.set(key,m);return m;}
+const concMat=(w,d)=>pvMat('c',concDraw,w/7.5,d/7.5);
+const asphMat=(w,d)=>pvMat('a',asphDraw,w/5,d/5);
 // 블록 통째로 옮기기: fn 안에서 scene에 추가된 물체 · 충돌 상자 · 포장 기록을 (dx,dz)만큼 이동
 function shiftBlk(dx,dz,fn){const n=scene.children.length,e=extBoxes.length,p=PAVES.length;fn();for(let i=n;i<scene.children.length;i++){const o=scene.children[i];o.position.x+=dx;o.position.z+=dz;}for(const A of[[extBoxes,e],[PAVES,p]])for(let i=A[1];i<A[0].length;i++){const b=A[0][i];b[0]+=dx;b[1]+=dx;b[2]+=dz;b[3]+=dz;}}
 const PAVES=[];function pave(cx,cz,w,d,mat,y){PAVES.push([cx-w/2,cx+w/2,cz-d/2,cz+d/2]);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-PI/2;m.position.set(cx,y,cz);m.receiveShadow=true;scene.add(m);return m;}

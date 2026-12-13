@@ -2,7 +2,10 @@
 // 기지에는 물체가 1만 6천 개가 넘어 매 프레임 그리기 명령이 수천 번 나감 → 같은 재질·같은 구역의 고정 물체를 합쳐 수백 번으로 줄임.
 // 합친 뒤에도 원래 물체는 그대로 두고(보이지만 않게), 나중에 움직이거나 숨겨지거나 재질이 바뀌면 그 물체만 바로 원래대로 되돌림.
 const MRG={recs:[],i:0,runs:0,at:0,meshes:[]};
-const MRG_L=31,MRG_CELL=200;
+const MRG_L=31,MRG_CELL=400;   // 2026-12-13: 200→400m 구역 (그리기 명령 줄이기)
+// 2026-12-13: 색 · 거칠기 · 텍스처가 모두 같은 재질은 따로 만들어졌어도 같은 것으로 보고 합침 (빛나는 재질은 밤에 따로 바뀌므로 제외)
+const _mk=x=>x?x.uuid:'-';
+function mrgMK(m){if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0)return m.uuid;return [m.type,m.color?m.color.getHex():'',m.roughness,m.metalness,_mk(m.map),_mk(m.normalMap),_mk(m.roughnessMap),_mk(m.metalnessMap),_mk(m.aoMap),_mk(m.emissiveMap),_mk(m.envMap),m.envMapIntensity,m.side,m.flatShading,m.vertexColors,m.opacity,m.alphaTest,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits,m.depthWrite,m.depthTest,m.toneMapped,m.fog,m.wireframe,m.name].join('|');}
 (function(){const P=THREE.Raycaster.prototype;for(const k of['intersectObject','intersectObjects']){const f=P[k];P[k]=function(){this.layers.enable(MRG_L);this.layers.enable(30);return f.apply(this,arguments);};}})();
 const MRG_OBR=THREE.Object3D.prototype.onBeforeRender,MRG_OBC=THREE.Material.prototype.onBeforeCompile;
 function mrgSig(g){let s='';for(const n of['position','normal','uv','uv2','color']){const a=g.attributes[n];if(!a)continue;if(a.isInterleavedBufferAttribute||!(a.array instanceof Float32Array)||a.normalized)return null;s+=n+a.itemSize;}
@@ -30,7 +33,7 @@ function mrgGeo(geos,mats){const g0=geos[0],names=Object.keys(g0.attributes);let
 function mergeStatic(){const t0=performance.now();lodRoots();scene.updateMatrixWorld(true);const G=new Map(),v=new THREE.Vector3();
   scene.traverse(o=>{if(!mrgOK(o))return;const sig=mrgSig(o.geometry);if(!sig)return;
     if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
-    const k=o.material.uuid+sig+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'@'+Math.floor(v.x/MRG_CELL)+','+Math.floor(v.z/MRG_CELL);
+    const k=mrgMK(o.material)+sig+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'@'+Math.floor(v.x/MRG_CELL)+','+Math.floor(v.z/MRG_CELL);
     (G.get(k)||G.set(k,[]).get(k)).push(o);});
   let n=0,saved=0;
   for(const list of G.values()){if(list.length<2)continue;const {geo,rng}=mrgGeo(list.map(o=>o.geometry),list.map(o=>o.matrixWorld)),me=new THREE.Mesh(geo,list[0].material);

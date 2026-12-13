@@ -9,7 +9,7 @@
 <title>COMMANDER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/airbase.css?v=20261212d">
+<link rel="stylesheet" href="css/airbase.css?v=20261213a">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -99,7 +99,18 @@
 // 게임 코드는 js/ 폴더에 나뉘어 있습니다. 모두 받아서 원래 순서대로 이어 붙인 뒤 한 번에 실행합니다.
 // 파일을 고치면 V(버전)를 바꿔야 아이패드가 새 파일을 받습니다.
 (function(){
-  var V='20261212d';
+  var V='20261213a';
+  // 2026-12-13: 3D 모델(약 30MB)을 페이지를 열자마자 받기 시작 — 게임 화면을 만드는 동안 함께 내려받음 (props.js loadGLB가 이어받음)
+  window.__GLB={};window.__GLBP={};
+  ['f15e.glb','fleet.glb','extra.glb'].forEach(function(u){
+    try{window.__GLB[u]=fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);var tot=+r.headers.get('content-length')||0;
+      if(!r.body||!r.body.getReader||!tot)return r.arrayBuffer();
+      var rd=r.body.getReader(),buf=new Uint8Array(tot),got=0;
+      return (function pump(){return rd.read().then(function(x){if(x.done)return got===tot?buf.buffer:buf.slice(0,got).buffer;
+        if(got+x.value.length>buf.length){var nb=new Uint8Array(Math.max(buf.length*2,got+x.value.length));nb.set(buf);buf=nb;}
+        buf.set(x.value,got);got+=x.value.length;window.__GLBP[u]=Math.min(1,got/tot);return pump();});})();});
+      window.__GLB[u].catch(function(){});}catch(e){}
+  });
   var FILES=['js/data.js','js/setup.js','js/shelter.js','js/airfield.js','js/buildings.js','js/ground.js','js/south.js','js/sky.js','js/routes.js','js/atc.js','js/orders.js','js/combat.js','js/hud.js','js/aircraft.js','js/command.js','js/models.js','js/hq.js','js/props.js','js/player.js','js/weather.js','js/theater.js','js/campaign.js','js/arms.js','js/perimeter.js','js/artillery.js','js/navy.js','js/jcs.js','js/perf.js','js/main.js'];
   Promise.all(FILES.map(function(f){
     return fetch(f+'?v='+V).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.text();});

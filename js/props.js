@@ -1,10 +1,14 @@
 /* 아이패드 · 아이폰 · 맥 사파리: three r128의 GLTFLoader는 사파리에서도 ImageBitmap으로 텍스처를 읽는데, 사파리는 이 방식의 옵션을 무시해
    도장 텍스처가 빈(검은) 그림으로 올라감 → 기체가 통째로 시커멓게 보임. 최신 three.js처럼 사파리에선 일반 이미지 로더를 쓰게 한다. */
 try{const ua=navigator.userAgent;if(/^((?!chrome|android).)*safari/i.test(ua)||/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))window.createImageBitmap=undefined;}catch(e){}
-function loadGLB(urls,ok,key,fail,i=0){
+function loadGLB(urls,ok,key,fail,i=0,np){
+  const pre=!np&&i===0&&window.__GLB&&window.__GLB[urls[0]];   // 2026-12-13: index.html이 미리 받기 시작한 모델 사용 (실패하면 예전 방식으로)
+  if(pre){const shw=()=>{if(!ready)$('go').textContent=`기체 불러오는 중… ${Math.round((LP.a+LP.b)/2*100)}%`;},iv=setInterval(()=>{const p=(window.__GLBP||{})[urls[0]];if(p){LP[key]=p;shw();}},250);
+    pre.then(buf=>{clearInterval(iv);LP[key]=1;shw();new THREE.GLTFLoader().parse(buf,'',g=>{try{ok(g);}catch(e){console.error(e);fail(e);}},e=>{console.warn(e);loadGLB(urls,ok,key,fail,0,1);});})
+      .catch(e=>{clearInterval(iv);console.warn(e);loadGLB(urls,ok,key,fail,0,1);});return;}
   new THREE.GLTFLoader().load(urls[i],ok,
     x=>{if(x.total){LP[key]=x.loaded/x.total;if(!ready)$('go').textContent=`기체 불러오는 중… ${Math.round((LP.a+LP.b)/2*100)}%`;}},
-    e=>{if(i+1<urls.length)loadGLB(urls,ok,key,fail,i+1);else fail(e);});}
+    e=>{if(i+1<urls.length)loadGLB(urls,ok,key,fail,i+1,1);else fail(e);});}
 loadGLB(MODEL_URLS,onModel,'a',e=>{$('go').textContent='기체 모델을 불러오지 못했습니다';console.error(e);});
 loadGLB(FLEET_URLS,onFleet,'b',e=>{console.error(e);fleetFail=true;LP.b=1;maybeReady();});
 loadGLB(EXTRA_URLS,g=>{const f=()=>{if(!ready)return setTimeout(f,300);try{placeExtra(g.scene);}catch(e){console.error(e);}};f();},'c',e=>console.error(e));

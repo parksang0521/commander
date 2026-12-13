@@ -176,5 +176,6 @@ const BREV_L={
     ()=>{radioJ('작전본부장',`육군 전방 포병대대 · 기갑대대(K2 40대) 전투 준비 끝. 공군 제11전투비행단(대구) 알러트 대기 중.`);}]};
 function brEvTick(dt){const m=BRX.m;if(!BREV_L[m]||!st.started||!st.playing)return;BREV.t[m]-=dt;if(BREV.t[m]>0)return;
   BREV.t[m]=m==='jcs'?150+Math.random()*150:110+Math.random()*190;const L=BREV_L[m];let i;do{i=Math.random()*L.length|0;}while(L.length>1&&i===BREV.last[m]);BREV.last[m]=i;try{L[i]();}catch(e){console.warn(e);}}
-function jcTick(dt){if(!st.started)return;const z=brZone(pos.x,pos.z);if(z!==BRX.m)brApply(z);brEvTick(dt);
+function jcTick(dt){{const fr=jcIn(camera.position)&&!mapOpen?80:9000;if(camera.far!==fr){camera.far=fr;camera.updateProjectionMatrix();}}   // 2026-12-13: 지하 지휘실 안에선 바깥 세상을 그리지 않음 (렉 줄이기)
+  if(!st.started)return;const z=brZone(pos.x,pos.z);if(z!==BRX.m)brApply(z);brEvTick(dt);
   if(jcIn(camera.position)&&!mapOpen){if((JC.st+=dt)>1){JC.st=0;jcDraw();if(jcOpen())$('jcspBody').innerHTML=jcHTML();}jcFeed();}}

@@ -114,6 +114,9 @@ function buildF18(){if(F18T)return F18T;const root=new THREE.Group();root.name='
   for(const s of[1,-1]){dec(ins,1.2,.52,s*1.46,2.05,-3.4,s*PI/2);dec(navy,1.5,.38,s*1.31,2.1,-6.0,s*PI/2);dec(bno,.7,.26,s*.83,2.25,6.4,s*PI/2);}
   dec(ins,1.5,.65,4.0,2.115,-2.2,0,-PI/2).rotation.z=PI;dec(ins,1.5,.65,-4.0,1.925,-2.2,0,PI/2);
   for(const s of[1,-1]){const V=root.children.find(c=>c.isGroup&&Math.sign(c.position.x)===s);const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),tail);m.position.set(.075*s,1.6,-6.9);m.rotation.y=s*PI/2;m.userData.ins=1;V.add(m);}
+  {root.updateMatrixWorld(true);const gs=new Set(gear),G=new Map();   // 2026-12-13: 움직이지 않는 부품(바퀴 · 다리 · 표식 제외)을 재질별로 합침 — 한 대 170개 → 약 20개 그리기
+    root.traverse(o=>{if(!o.isMesh||gs.has(o)||o.userData.ins||Array.isArray(o.material)||o.material.transparent)return;const sig=mrgSig(o.geometry);if(!sig)return;const k=o.material.uuid+sig;(G.get(k)||G.set(k,[]).get(k)).push(o);});
+    for(const L of G.values()){if(L.length<2)continue;const {geo}=mrgGeo(L.map(o=>o.geometry),L.map(o=>o.matrixWorld)),me=new THREE.Mesh(geo,L[0].material);L.forEach(o=>o.parent.remove(o));root.add(me);}}
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});root.userData.gearIdx=gear.map(m=>root.children.indexOf(m));
   return F18T=root;}
 // 복제한 기체에서 바퀴 · 다리를 찾아 이륙 뒤 숨김(eqTick의 gearM)
