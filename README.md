@@ -1,30 +1,16 @@
-# GARAGE — 슈퍼카 컨피규레이터
+# COMMANDER
 
-브라우저에서 차량을 고르고 도장·휠·브레이크·스포일러·라이트·윈도 틴트를 바꿔보는 3D 컨피규레이터입니다 (three.js).
+브라우저에서 하는 1인칭 3D 군 지휘 게임입니다 (three.js). 합동참모본부에서 공군·육군·해군을 지휘합니다.
 
-- 차량 6종: 458 Spider, Aventador SVJ, Temerario, Gallardo, F40, 911 Turbo (930)
-- 실사 HDR 환경 5종 + 스튜디오 2종, AO·블룸 후처리, 접지 그림자, 사진 모드
-- 서스펜션 차고 조절 (앞/뒤 따로, 프리셋)
+- 공군기지: 엄체호, 무장 장착, 관제탑 레이더, 편대 출격·귀환
+- 육군 포병·기갑대대, 해군 항모 전단, 한반도 전역 지도와 캠페인
 
-비공식 팬 프로젝트이며 어떤 자동차 제조사와도 관련이 없습니다. 차량명·로고·엠블럼은 각 제조사의 상표입니다.
+플레이: https://parksang0521.github.io/commander/
 
 ## 3D 모델 크레딧 / 라이선스
 
-모든 모델은 웹용으로 변환(압축 해제·크기·방향 조정)되었습니다.
-
-| 차량 | 원본 | 작성자 | 라이선스 |
-|---|---|---|---|
-| 458 Spider | [Ferrari 458 Italia](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6) (three.js 예제 배포본) | vicent091036 | CC BY 4.0 |
-| Aventador SVJ | [Lamborghini Aventador with Interior](https://skfb.ly/ovA69) | BlackCube | CC BY 4.0 |
-| Temerario | [Lamborghini Temerario (2025)](https://skfb.ly/pwoVt) | Harsh Palan | CC BY 4.0 |
-| Gallardo | [Lamborghini Gallardo 2010](https://skfb.ly/6R8VY) | Artem P | CC BY 4.0 |
-| F40 | [Ferrari f40](https://skfb.ly/oRnMV) | Black Snow | CC BY 4.0 |
-| 911 Turbo (930) | [(FREE) Porsche 911 Carrera 4S](https://skfb.ly/6WGTU) | Lionsharp Studios | CC BY-SA 4.0 — 수정한 `cars/p911.glb`도 CC BY-SA 4.0으로 배포 |
-
-차량 모델 출처 정리는 [supercar3d/supercar_3D_asssets](https://github.com/supercar3d/supercar_3D_asssets)를 참고했습니다.
-
-## 환경맵 (HDRI)
-three.js 예제에 포함된 [Poly Haven](https://polyhaven.com) HDRI (CC0): San Giuseppe Bridge, Quarry 01, Blouberg Sunrise 2, Pedestrian Overpass, Moonless Golf. `env/*.png`에 RGBE 형식으로 담아 사용합니다.
+- 기체·무장: FlightGear F-15 (Enrique Laso 외형, Richard Harrison 개선) — [원본](https://github.com/Zaretto/fg-aircraft), GPLv2+. 이 게임에서 CFT·복좌 캐노피·LANTIRN 포드·건쉽 그레이 도색을 더해 F-15E(한국 공군 F-15K) 구성으로 바꿨습니다.
+- F-22·F-35B·F-16·B-52F·B-1B·B-2·C-17·C-130, UH-60·AH-64·CH-47 헬기, Mk-82·GBU-31: FlightGear 공개 모델(FGMEMBERS, GPL)을 변환했습니다. 이 모델을 담은 `f15e.glb`·`fleet.glb`·`extra.glb`는 GPL 조건으로 배포합니다.
 
 ## 엔진
 [three.js](https://threejs.org) (MIT)
