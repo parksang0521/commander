@@ -5,7 +5,7 @@ const headH=()=>crouch?.9:1.85;
 const keys={};let eDown=false,prog=0,cur=null,curT=null,locked=false,fallback=false,drag=false,bob=0;
 
 /* 소리 */
-let windG=null,ac=null,master=null,wetG=null,doorG=null,stepBuf=null,lastStep=0,jetG=null,runK=0,NB=null,CRK=null,VOICES=[],vehV=null,SIMT=0;
+let windG=null,ac=null,master=null,wetG=null,doorG=null,stepBuf=null,lastStep=0,jetG=null,runK=0,NB=null,CRK=null,PNK=null,BBK=null,VOICES=[],vehV=null,SIMT=0;
 function initAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   master=ac.createGain();master.gain.value=.9;const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;master.connect(comp);comp.connect(ac.destination);
   const conv=ac.createConvolver(),len=ac.sampleRate*2.2|0,ir=ac.createBuffer(2,len,ac.sampleRate);
@@ -14,19 +14,29 @@ function initAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webkit
   // 백색 잡음 · 갈색 잡음 · 애프터버너 파열음(간헐 펄스)
   NB=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);{const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   const BB=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);{const d=BB.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5;}}
-  CRK=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=CRK.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){if(Math.random()<.0035)v=(Math.random()*2-1)*(.6+Math.random()*.8);v*=.86;d[i]=v+(Math.random()*2-1)*.05;}}
+  CRK=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);{const d=CRK.getChannelData(0);let v=0,w=0,b=0;for(let i=0;i<d.length;i++){b*=.9997;if(Math.random()<.00012)b=1;if(Math.random()<.0012+.009*b){const a=.25+Math.pow(Math.random(),.6)*1.1;v+=Math.random()<.8?a:-a*.55;w+=v*.25;}v*=.62;w*=.93;d[i]=v+w+(Math.random()*2-1)*.03;}}
+  PNK=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);{const d=PNK.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926;}}BBK=BB;
   const bed=(buf,gain,freq,dest)=>{const s=loopSrc(buf),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=ac.createGain();g.gain.value=gain;s.connect(f).connect(g).connect(dest);return g;};
   windG=bed(BB,.02,300,master);doorG=bed(BB,0,150,master);jetG=ac.createGain();
   stepBuf=ac.createBuffer(1,ac.sampleRate*.08|0,ac.sampleRate);{const sd=stepBuf.getChannelData(0);for(let i=0;i<sd.length;i++)sd[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*.011));}
   for(let i=0;i<3;i++)VOICES.push(mkVoice());vehV=mkVehVoice();}
 function loopSrc(buf,rate=1){const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.playbackRate.value=rate;s.start(0,Math.random()*(buf.duration-.1));return s;}
-// 전투기 한 대의 소리: 굉음(저역 잡음) · 울림 · 애프터버너 파열음 · 압축기 고음(휘파람). 거리·방향·도플러·음속 지연을 반영
+// 전투기 한 대의 소리 (2026-12-22 다시 만듦): 팬 휘파람(엔진 2개가 살짝 다른 높이 → 맥놀이) · 압축기 고음 · 거친 하울 · 분홍 잡음 굉음 · 저역 울림 · 애프터버너 떨림 · 크래클.
+// 앞에서는 휘파람, 뒤에서는 굉음 · 크래클이 큼. 멀수록 고음이 먼저 사라짐(공기 흡수). 거리 · 방향 · 도플러 · 음속 지연 · 땅 반사 반영
 function mkVoice(){const out=ac.createGain();out.gain.value=0;const pan=ac.createStereoPanner?ac.createStereoPanner():null,sum=ac.createGain();out.connect(sum);const dl=ac.createDelay(.2);dl.delayTime.value=.005;const rg=ac.createGain();rg.gain.value=.55;out.connect(dl).connect(rg).connect(sum);
   if(pan){sum.connect(pan);pan.connect(master);}else sum.connect(master);
-  const V={out,pan,dl,J:null};const lane=(buf,rate,type,f,q)=>{const s=loopSrc(buf,rate),fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(out);return {s,fl,g};};
-  V.roar=lane(NB,1,'lowpass',700);V.rum=lane(NB,.5,'lowpass',120);V.crk=lane(CRK,1,'bandpass',900,.6);
-  V.wo=ac.createOscillator();V.wo.type='sine';V.wo.frequency.value=2400;V.wg=ac.createGain();V.wg.gain.value=0;V.wo.connect(V.wg).connect(out);V.wo.start();
-  V.wo2=ac.createOscillator();V.wo2.type='triangle';V.wo2.frequency.value=1250;V.wg2=ac.createGain();V.wg2.gain.value=0;V.wo2.connect(V.wg2).connect(out);V.wo2.start();return V;}
+  const air=ac.createBiquadFilter();air.type='lowpass';air.frequency.value=12000;air.Q.value=.5;air.connect(out);
+  const V={out,pan,dl,air,J:null,N:.2,A:0,lt:0};const G=()=>{const g=ac.createGain();g.gain.value=0;g.connect(air);return g;};
+  const lane=(buf,rate,type,f,q)=>{const s=loopSrc(buf,rate),fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=G();s.connect(fl).connect(g);return {s,fl,g};};
+  V.roar=lane(PNK,1,'lowpass',700,.6);V.rum=lane(BBK,1,'lowpass',160);V.crk=lane(CRK,1,'highpass',650);
+  V.ab=lane(BBK,.8,'lowpass',95,.9);{const m=ac.createGain();m.gain.value=0;m.connect(V.ab.g.gain);V.abm=m;[6.3,10.9,17.7].forEach((fq,i)=>{const o=ac.createOscillator();o.frequency.value=fq;const k=ac.createGain();k.gain.value=[.5,.35,.2][i];o.connect(k).connect(m);o.start();});}
+  V.wn=lane(NB,1,'bandpass',2200,9);
+  V.osc=[[1,'sine'],[1.0016,'sine'],[1.83,'sine'],[1.835,'sine']].map(([k,ty])=>{const o=ac.createOscillator();o.type=ty;o.frequency.value=2000*k;const g=G();o.connect(g);o.start();return {o,g,k};});
+  {const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=140;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=1100;b.Q.value=3.5;const g=G();o.connect(b).connect(g);o.start();V.buzz={o,b,g};}
+  return V;}
+// 애프터버너 점화: 쿵 하는 저음 + 짧은 폭음
+function abThump(V,v){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(64,t);o.frequency.exponentialRampToValueAtTime(26,t+.6);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+.8);o.connect(g).connect(V.out);o.start(t);o.stop(t+.9);
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),h=ac.createGain();n.buffer=NB;f.type='lowpass';f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(200,t+.4);h.gain.setValueAtTime(v*.8,t);h.gain.exponentialRampToValueAtTime(.0005,t+.45);n.connect(f).connect(h).connect(V.out);n.start(t);n.stop(t+.5);}
 function mkVehVoice(){const out=ac.createGain();out.gain.value=0;out.connect(master);const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=42;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=220;o.connect(f).connect(out);o.start();
   const n=loopSrc(NB,.6),nf=ac.createBiquadFilter();nf.type='lowpass';nf.frequency.value=500;const ng=ac.createGain();ng.gain.value=.25;n.connect(nf).connect(ng).connect(out);return {out,o};}
 // 발소리: 군화 뒤꿈치의 둔탁한 저음 + 밑창이 콘크리트를 긁는 짧은 고음
@@ -57,39 +67,63 @@ function updateJetAudio(){if(!ac||!VOICES.length)return;const L=camera.position,
   cand.sort((p,q)=>q.score-p.score);const top=cand.slice(0,3);
   for(const V of VOICES){if(V.J&&!top.some(c=>c.J===V.J))V.J=null;}
   for(const c of top){if(!VOICES.some(V=>V.J===c.J)){const V=VOICES.find(V=>!V.J);if(V)V.J=c.J;}}
-  for(const V of VOICES){const c=top.find(c=>c.J===V.J);const tc=.08;
-    if(!c){V.out.gain.setTargetAtTime(0,t,.4);continue;}
-    const dop=Math.max(.55,Math.min(1.8,C/(C+c.vr))),gd=Math.pow(1+c.d/110,-1.35),behind=(1-c.front)/2;
-    V.out.gain.setTargetAtTime(.85+.3*Math.random(),t,.05);if(V.pan)V.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,c.pan)),t,tc);
+  for(const V of VOICES){const c=top.find(c=>c.J===V.J);const tc=.08,dt=Math.min(.5,Math.max(0,t-V.lt));V.lt=t;
+    if(!c){V.out.gain.setTargetAtTime(0,t,.4);V.J0=null;continue;}
+    if(c.J.eng&&c.J.eng.pg)c.J.eng.pg.gain.setTargetAtTime(0,t,1.5);   // 시동 소리는 택싱부터 이 목소리가 이어받음
+    const tgt=c.ab?1:c.T;if(V.J0!==c.J){V.J0=c.J;V.N=tgt;V.A=c.ab?1:0;}
+    V.N+=(tgt-V.N)*(1-Math.exp(-dt/(tgt>V.N?1.7:2.6)));const ab0=V.A>.5;V.A+=((c.ab?1:0)-V.A)*(1-Math.exp(-dt/.3));const N=V.N,A=V.A;
+    const dop=Math.max(.55,Math.min(1.8,C/(C+c.vr))),gd=Math.pow(1+c.d/110,-1.35),behind=(1-c.front)/2,fr=1-behind;
+    if(!ab0&&V.A>.5&&c.d<4000)abThump(V,Math.min(.9,gd*2.2));
+    V.out.gain.setTargetAtTime(1,t,.05);if(V.pan)V.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,c.pan)),t,tc);
     {const hs=Math.max(.5,c.a.alt+1),hl=camera.position.y,dh=Math.max(1,Math.sqrt(Math.max(1,c.d*c.d-(hs-hl)**2)));const dd=(Math.hypot(dh,hs+hl)-Math.hypot(dh,hs-hl))/C;V.dl.delayTime.setTargetAtTime(Math.max(.00005,Math.min(.15,dd)),t,.04);}
-    const cut=Math.max(280,Math.min(9000,15000/(1+c.d/170)))*(c.ab?1:.75);
-    V.roar.fl.frequency.setTargetAtTime(cut,t,tc);V.roar.s.playbackRate.setTargetAtTime(dop*(.85+.25*c.T),t,tc);V.roar.g.gain.setTargetAtTime(gd*(.12+.9*c.T)*(.55+.9*behind)*(c.ab?1.5:1),t,tc);
-    V.rum.s.playbackRate.setTargetAtTime(dop*.5,t,tc);V.rum.g.gain.setTargetAtTime(gd*(.25+c.T)*(c.ab?1.3:.7),t,tc);
-    V.crk.s.playbackRate.setTargetAtTime(dop,t,tc);V.crk.g.gain.setTargetAtTime(c.ab?gd*1.6*(.5+behind):0,t,.12);
-    const wf=(c.air?2350:2150)*dop*(.88+.25*c.T);V.wo.frequency.setTargetAtTime(wf,t,tc);V.wo2.frequency.setTargetAtTime(wf*.52,t,tc);
-    const wh=gd*(c.air?.05:.09)*(.3+1.2*Math.max(0,c.front))*(c.ab?.5:1)*Math.min(1,900/(c.d+200));V.wg.gain.setTargetAtTime(wh,t,tc);V.wg2.gain.setTargetAtTime(wh*.5,t,tc);}
+    V.air.frequency.setTargetAtTime(Math.max(220,Math.min(16000,19000/(1+c.d/230))),t,tc);
+    V.roar.fl.frequency.setTargetAtTime(450+2600*N+2200*A,t,tc);V.roar.s.playbackRate.setTargetAtTime(dop*(.9+.2*N),t,tc);V.roar.g.gain.setTargetAtTime(gd*(.07+.8*Math.pow(N,1.6))*(.4+1.2*behind)*(1+.5*A),t,tc);
+    V.rum.s.playbackRate.setTargetAtTime(dop,t,tc);V.rum.g.gain.setTargetAtTime(gd*(.1+.7*N*N)*(.6+.6*behind)*(1+.9*A),t,tc);
+    const ag=gd*1.3*A*(.6+.8*behind);V.ab.g.gain.setTargetAtTime(ag,t,tc);V.abm.gain.setTargetAtTime(ag*.45,t,tc);V.ab.s.playbackRate.setTargetAtTime(dop*.8,t,tc);
+    V.crk.s.playbackRate.setTargetAtTime(dop,t,tc);V.crk.g.gain.setTargetAtTime(gd*(1.5*A+1.6*Math.max(0,N-.78))*(.2+1.1*behind),t,.12);
+    const fw=(1500+1250*N)*dop,wf=gd*(c.air?.5:1)*(.3+1.2*fr*fr)*(1-.55*A)*Math.min(1,900/(c.d+200));
+    for(const q of V.osc){q.o.frequency.setTargetAtTime(fw*q.k,t,tc);q.g.gain.setTargetAtTime(wf*(q.k<1.5?.05:.022)*(.7+.5*N),t,tc);}
+    V.wn.fl.frequency.setTargetAtTime(fw,t,tc);V.wn.g.gain.setTargetAtTime(wf*.5,t,tc);
+    V.buzz.o.frequency.setTargetAtTime(fw/14,t,tc);V.buzz.b.frequency.setTargetAtTime(800+900*N,t,tc);V.buzz.g.gain.setTargetAtTime(wf*.06*(N<.6?1:.45),t,tc);}
   // 차량 엔진: 가장 가까운 움직이는 차량 하나
   if(vehV){let best=null,bd=1e9;for(const v of VEH){const p=v.g.position,d=Math.hypot(p.x-L.x,p.z-L.z);if(d<bd){bd=d;best=v;}}
     if(best){vehV.o.frequency.setTargetAtTime(38+best.v*3.5,t,.2);vehV.out.gain.setTargetAtTime(Math.min(.35,14/(bd+12))*(.5+Math.min(1,best.v/6)),t,.2);}else vehV.out.gain.setTargetAtTime(0,t,.3);}}
 // F-15 엔진 시동: JFS(제트연료 시동기)가 휘파람 소리를 내며 돌고 → 오른쪽 엔진 크랭킹 → 점화(쿵) → 아이들 → 왼쪽 엔진 → JFS 정지
-function engStart(dest){const t=ac.currentTime,o={nodes:[],g:ac.createGain()};const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;o.g.connect(lp).connect(dest||master);o.g.gain.value=1;
-  const A=n=>{o.nodes.push(n);return n;},G=(v=0)=>{const g=ac.createGain();g.gain.value=v;return g;};
-  const jw=A(ac.createOscillator());jw.type='sine';jw.frequency.setValueAtTime(160,t);jw.frequency.exponentialRampToValueAtTime(3400,t+7);jw.frequency.setValueAtTime(3400,t+27);jw.frequency.exponentialRampToValueAtTime(300,t+33);
-  const jg=G();jg.gain.setValueAtTime(0,t);jg.gain.linearRampToValueAtTime(.03,t+2.5);jg.gain.setValueAtTime(.03,t+27);jg.gain.linearRampToValueAtTime(0,t+33);jw.connect(jg).connect(o.g);jw.start(t);
-  const jn=A(loopSrc(NB)),jb=ac.createBiquadFilter();jb.type='bandpass';jb.Q.value=1.3;jb.frequency.setValueAtTime(260,t);jb.frequency.exponentialRampToValueAtTime(2600,t+7);
-  const jng=G();jng.gain.setValueAtTime(0,t);jng.gain.linearRampToValueAtTime(.07,t+3);jng.gain.setValueAtTime(.07,t+27);jng.gain.linearRampToValueAtTime(0,t+33);jn.connect(jb).connect(jng).connect(o.g);
-  o.eng=[0,1].map(i=>{const t0=t+8+i*12,f=2150+i*65;
-    const w=A(ac.createOscillator());w.type='sine';w.frequency.setValueAtTime(110,t0);w.frequency.exponentialRampToValueAtTime(f*.5,t0+5);w.frequency.exponentialRampToValueAtTime(f,t0+14);
-    const wg=G();wg.gain.setValueAtTime(0,t0);wg.gain.linearRampToValueAtTime(.025,t0+4);wg.gain.linearRampToValueAtTime(.04,t0+14);w.connect(wg).connect(o.g);w.start(t0);
-    const w2=A(ac.createOscillator());w2.type='triangle';w2.frequency.setValueAtTime(55,t0);w2.frequency.exponentialRampToValueAtTime(f*.505,t0+14);const w2g=G();w2g.gain.setValueAtTime(0,t0);w2g.gain.linearRampToValueAtTime(.018,t0+14);w2.connect(w2g).connect(o.g);w2.start(t0);
-    const r=A(loopSrc(NB)),rl=ac.createBiquadFilter();rl.type='lowpass';rl.frequency.setValueAtTime(180,t0);rl.frequency.linearRampToValueAtTime(1050,t0+14);
-    const rg=G();rg.gain.setValueAtTime(0,t0);rg.gain.linearRampToValueAtTime(.04,t0+4.5);rg.gain.linearRampToValueAtTime(.2,t0+5.4);rg.gain.linearRampToValueAtTime(.15,t0+14);r.connect(rl).connect(rg).connect(o.g);
-    const b=A(ac.createOscillator());b.type='sine';b.frequency.setValueAtTime(72,t0+5);b.frequency.exponentialRampToValueAtTime(34,t0+6.4);const bg=G();bg.gain.setValueAtTime(0,t0+5);bg.gain.linearRampToValueAtTime(.32,t0+5.08);bg.gain.exponentialRampToValueAtTime(.001,t0+6.8);b.connect(bg).connect(o.g);b.start(t0+5);b.stop(t0+7);
-    return {w,w2,rl,rg,wg,w2g};});
+function engStart(dest){const t=ac.currentTime,o={nodes:[],g:ac.createGain(),fq:[],gn:[]};const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;o.g.connect(lp).connect(dest||master);o.g.gain.value=1;
+  const A=n=>{o.nodes.push(n);return n;},G=(v=0)=>{const g=ac.createGain();g.gain.value=v;g.connect(o.g);o.gn.push(g.gain);return g;};
+  const osc=(ty,f0,dst)=>{const x=A(ac.createOscillator());x.type=ty;x.frequency.setValueAtTime(f0,t);if(dst)x.connect(dst);x.start(t);return x;};
+  const nz=(buf,type,f0,q,dst)=>{const s=A(loopSrc(buf)),b=ac.createBiquadFilter();b.type=type;b.frequency.setValueAtTime(f0,t);if(q)b.Q.value=q;s.connect(b).connect(dst);return b;};
+  // JFS(소형 가스터빈 시동기): 높게 올라가는 휘파람 + 거친 윙윙 + 배기 쉭 소리 → 27초부터 꺼짐
+  const jg=G(),j1=osc('sine',220,jg),j2=osc('sine',330,G()),jz=osc('sawtooth',30,null);const j2g=j2.context&&o.gn[o.gn.length-1];
+  j1.frequency.exponentialRampToValueAtTime(5200,t+6.5);j1.frequency.setValueAtTime(5200,t+27);j1.frequency.exponentialRampToValueAtTime(260,t+34);
+  j2.frequency.exponentialRampToValueAtTime(7900,t+6.5);j2.frequency.setValueAtTime(7900,t+27);j2.frequency.exponentialRampToValueAtTime(400,t+34);
+  jg.gain.setValueAtTime(0,t);jg.gain.linearRampToValueAtTime(.028,t+3);jg.gain.setValueAtTime(.028,t+27);jg.gain.linearRampToValueAtTime(0,t+34);
+  j2g.setValueAtTime(0,t);j2g.linearRampToValueAtTime(.01,t+4);j2g.setValueAtTime(.01,t+27);j2g.linearRampToValueAtTime(0,t+33);
+  {const b=ac.createBiquadFilter();b.type='bandpass';b.Q.value=4;b.frequency.setValueAtTime(300,t);b.frequency.exponentialRampToValueAtTime(2400,t+6.5);const g=G();jz.connect(b).connect(g);jz.frequency.exponentialRampToValueAtTime(260,t+6.5);jz.frequency.setValueAtTime(260,t+27);jz.frequency.exponentialRampToValueAtTime(25,t+34);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+3);g.gain.setValueAtTime(.018,t+27);g.gain.linearRampToValueAtTime(0,t+33);}
+  {const g=G(),b=nz(PNK,'bandpass',400,1.1,g);b.frequency.exponentialRampToValueAtTime(3200,t+7);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+3.5);g.gain.setValueAtTime(.09,t+27);g.gain.linearRampToValueAtTime(0,t+34);}
+  o.eng=[0,1].map(i=>{const t0=t+8+i*12,f=2150+i*55;
+    // 크랭킹: 팬이 느리게 돌며 바람 소리 · 낮은 휘파람
+    const wg=G(),w=osc('sine',60,wg),hg=G(),h=osc('sine',110,hg),bg=G(),bz=osc('sawtooth',8,null);
+    const bb=ac.createBiquadFilter();bb.type='bandpass';bb.Q.value=3.5;bb.frequency.setValueAtTime(500,t0);bb.frequency.linearRampToValueAtTime(1500,t0+14);bz.connect(bb).connect(bg);
+    w.frequency.setValueAtTime(60,t0);w.frequency.exponentialRampToValueAtTime(f*.32,t0+5);w.frequency.exponentialRampToValueAtTime(f,t0+14);
+    h.frequency.setValueAtTime(110,t0);h.frequency.exponentialRampToValueAtTime(f*.6,t0+5);h.frequency.exponentialRampToValueAtTime(f*1.83,t0+14);
+    bz.frequency.setValueAtTime(8,t0);bz.frequency.exponentialRampToValueAtTime(f/14,t0+14);
+    wg.gain.setValueAtTime(0,t0);wg.gain.linearRampToValueAtTime(.012,t0+4);wg.gain.linearRampToValueAtTime(.04,t0+14);hg.gain.setValueAtTime(0,t0);hg.gain.linearRampToValueAtTime(.014,t0+14);bg.gain.setValueAtTime(0,t0);bg.gain.linearRampToValueAtTime(.012,t0+6);bg.gain.linearRampToValueAtTime(.02,t0+14);
+    const ng=G(),nb=nz(NB,'bandpass',300,8,ng);nb.frequency.setValueAtTime(300,t0);nb.frequency.exponentialRampToValueAtTime(f,t0+14);ng.gain.setValueAtTime(0,t0);ng.gain.linearRampToValueAtTime(.08,t0+14);
+    const wd=G(),wl=nz(PNK,'lowpass',150,.7,wd);wl.frequency.setValueAtTime(150,t0);wl.frequency.linearRampToValueAtTime(600,t0+5);wl.frequency.linearRampToValueAtTime(1300,t0+14);
+    wd.gain.setValueAtTime(0,t0);wd.gain.linearRampToValueAtTime(.07,t0+4.5);wd.gain.linearRampToValueAtTime(.3,t0+5.6);wd.gain.linearRampToValueAtTime(.2,t0+14);
+    const rd=G(),rl=nz(BBK,'lowpass',120,0,rd);rd.gain.setValueAtTime(0,t0+5);rd.gain.linearRampToValueAtTime(.35,t0+6);rd.gain.linearRampToValueAtTime(.18,t0+14);
+    // 점화기 딸깍거림(초당 4번) → 점화 '훅' 저음
+    for(let k=0;k<9;k++){const tk=t0+3+k*.25,s=A(ac.createBufferSource()),fb=ac.createBiquadFilter(),g=G();s.buffer=NB;fb.type='highpass';fb.frequency.value=2500;g.gain.setValueAtTime(.12,tk);g.gain.exponentialRampToValueAtTime(.0005,tk+.025);s.connect(fb).connect(g);s.start(tk);s.stop(tk+.04);}
+    const b=A(ac.createOscillator());b.type='sine';b.frequency.setValueAtTime(70,t0+5);b.frequency.exponentialRampToValueAtTime(28,t0+6.2);const bgn=G();bgn.gain.setValueAtTime(0,t0+5);bgn.gain.linearRampToValueAtTime(.4,t0+5.06);bgn.gain.exponentialRampToValueAtTime(.001,t0+6.6);b.connect(bgn);b.start(t0+5);b.stop(t0+7);
+    o.fq.push([w.frequency,70],[h.frequency,110],[bz.frequency,6],[nb.frequency,200],[wl.frequency,120]);
+    return {w,wg};});
   setTimeout(()=>{if(engineOn===o)toast('JFS 가동 · 오른쪽 엔진 크랭킹');},7500);setTimeout(()=>{if(engineOn===o)toast('오른쪽 엔진 점화');},13000);setTimeout(()=>{if(engineOn===o)toast('왼쪽 엔진 점화');},25000);setTimeout(()=>{if(engineOn===o)toast('양쪽 엔진 아이들 · JFS 정지');},34000);
   return o;}
-function engStop(o){const t=ac.currentTime;const hold=(p,v)=>{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(1e-4,p.value),t);return p;};
-  o.eng.forEach(e=>{hold(e.w.frequency).exponentialRampToValueAtTime(80,t+12);hold(e.w2.frequency).exponentialRampToValueAtTime(30,t+12);hold(e.rg.gain).linearRampToValueAtTime(0,t+9);hold(e.rl.frequency).linearRampToValueAtTime(140,t+9);hold(e.wg.gain).linearRampToValueAtTime(0,t+12);hold(e.w2g.gain).linearRampToValueAtTime(0,t+12);});
+// 엔진 정지: 회전이 천천히 내려가며 휘파람이 낮아지고 바람 소리가 잦아듦
+function engStop(o){const t=ac.currentTime;const hold=p=>{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(1e-4,p.value),t);return p;};
+  o.fq.forEach(([p,v])=>hold(p).exponentialRampToValueAtTime(v,t+13));o.gn.forEach(p=>hold(p).linearRampToValueAtTime(0,t+12));
   o.g.gain.setValueAtTime(1,t+12);o.g.gain.linearRampToValueAtTime(0,t+13);setTimeout(()=>o.nodes.forEach(n=>{try{n.stop();}catch(e){}}),14000);}
 const clunk=()=>{tone(150,60,.18,'sine',.22);setTimeout(()=>tone(1400,1100,.05,'triangle',.05),60);};
 

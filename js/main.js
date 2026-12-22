@@ -53,7 +53,7 @@ $('mapClose').onclick=()=>openMap(false);
 // 지도 바로 가기 (사령관 지정): 단지 · 구역마다 하나씩만
 const hasFront=(no,d)=>{const [,,x,z,hd]=HAS_DEF.find(h=>h[0]===no);return [x+Math.sin(hd)*(FZ+FT+d),z+Math.cos(hd)*(FZ+FT+d),hd];};
 const TRAVEL=[["엄체호 07 (내 F-15K)",15,-8+DZ07,.49+PI/2],['비행단 본부 정문 · 광장',HQ.x+8.2,HQ.z+26,0],['제102전투비행대대 본부',-68,30,0],['관제탑 관제석 (직접 관제)',TWR.x,TWR.z,PI,'tower'],['알러트(비상대기) 단지',ACX+30,ACZ+30,PI/4],
-  ['제1 엄체호 단지 (01~11 · 28)',...hasFront('06',22)],['제2 엄체호 단지 (12~19)',...hasFront('16',22)],['제3 엄체호 단지 (20~27, 서쪽)',-1200,120,0],['서쪽 주기장 F/A-18',-765,80,PI],
+  ['제1 엄체호 단지 (01~11 · 28)',...hasFront('06',22)],['제2 엄체호 단지 (12~19)',...hasFront('16',22)],['제3 엄체호 단지 (20~27, 서쪽)',-1200,120,0],
   ['F-22 격납고',-393.5,70,PI],['F-35 차양 A',178,84,PI],['F-35 차양 B',390,84,PI],['정비고',514,15,0],['소방대 · 공병대대',1238,112,0],
   ["유류 트럭 주차장",1025,62,0],["제251수송비행대대 본부",922,-6,0],['패트리어트 방공 포대 (PAC-3 8기)',1252,58,0],
   ['라스트 찬스 — 13L 서쪽 끝',-1180,150,PI*.85],['라스트 찬스 — 31R 동쪽 끝',1180,150,-PI*.85],['라스트 찬스 — 13R 서쪽 끝',-1180,495,PI*.15],['라스트 찬스 — 31L 동쪽 끝',1180,495,-PI*.15],
@@ -62,7 +62,7 @@ const TRAVEL=[["엄체호 07 (내 F-15K)",15,-8+DZ07,.49+PI/2],['비행단 본�
   ['쌍둥이 격납고 단지 1 (S01~S14)',306,690,PI],['쌍둥이 격납고 단지 2 (S15~S28)',498,699,PI],['F-35 엄체호 단지 1 (1~8호)',674.7,686,0],['F-35 엄체호 단지 2 (9~16호)',787.5,686,0],];
 const MAP_LABELS=[["엄체호 07",0,-8+DZ07],['정문 검문소',GATE.x,GATE.z+20],['비행단 본부',HQ.x,HQ.z],['남쪽 알러트 대기실',-1438,680],...HAS_DEF.map(([no,lp,x,z])=>[`HAS ${no}`,x,z]),['제1 엄체호 단지',-390,-300],['제2 엄체호 단지',180,-300],
   ['알러트 단지',ACX,ACZ],['제103전투비행대대',-1352,58],...WHAS.map(S=>[`HAS ${S.no}`,S.x,S.z]),['제102전투비행대대',-68,22],["유류 트럭",1025,26],['F-35 차양 A',178,100],['F-35 차양 B',390,100],["F-22 격납고",-394,100],['패트리어트 포대',1240,-8],['활주로 13R/31L',0,RWZ2-32],['활주로 13L/31R',0,RWZ-32],['평행 유도로',-700,NTWZ],
-  ['폭격기 대대',-680,BZ-50],['B-52',-820,BZ],['B-52',-920,BZ],['B-52',-1010,BZ],['B-52',-1100,BZ],['종합정비동',-1212,724],['남쪽 알러트 F-22',-1480,612],['남쪽 알러트 F-35',-1330,690],["B-52",-725,BZ],["B-52",-637,BZ],["B-1B",-555,BZ],["B-1B",-480,BZ],["B-1B",-405,BZ],["B-1B",-330,BZ],...B2X.map((x,i)=>[`B-2 격납고 ${i+1}`,x,BZ]),['F/A-18',-765,96],['헬기 대대',230+HO,640],['남쪽 비행대대 본부',378,601],['남쪽 격납고 정비동',586,607],...FDOME.map(S=>[`F-35 ${S.no}`,S.x,S.z]),...TWINS.map((T,i)=>[`S${String(i*2+1).padStart(2,'0')}·${String(i*2+2).padStart(2,'0')}`,T.cx,T.cz]),['제110전투비행대대',146,22],['제154전투공격비행대 분견대',-839,56],['제38항공정비대대',-697,56],['제111전투비행대대',-397,28],...Object.values(LCZONES).map(Z=>['라스트 찬스',...Z.P(-1243,192)]),["수송대대",922,-28],["방공포병대대",1121,26],['F/A-18 주기장',-765,96],['대대 본부 · 생활관',-700,BNZ],["C-17 계류장",860,84],['관제탑',TWR.x,TWR.z],['소방대 · 공병대대',1238,82],["정비고",514,-34],["유류 저장소",1025,-51],['유도로',-600,150]];
+  ['폭격기 대대',-680,BZ-50],['B-52',-820,BZ],['B-52',-920,BZ],['B-52',-1010,BZ],['B-52',-1100,BZ],['종합정비동',-1212,724],['남쪽 알러트 F-22',-1480,612],['남쪽 알러트 F-35',-1330,690],["B-52",-725,BZ],["B-52",-637,BZ],["B-1B",-555,BZ],["B-1B",-480,BZ],["B-1B",-405,BZ],["B-1B",-330,BZ],...B2X.map((x,i)=>[`B-2 격납고 ${i+1}`,x,BZ]),['헬기 대대',230+HO,640],['남쪽 비행대대 본부',378,601],['남쪽 격납고 정비동',586,607],...FDOME.map(S=>[`F-35 ${S.no}`,S.x,S.z]),...TWINS.map((T,i)=>[`S${String(i*2+1).padStart(2,'0')}·${String(i*2+2).padStart(2,'0')}`,T.cx,T.cz]),['제110전투비행대대',146,22],['제154전투공격비행대 분견대',-839,56],['제38항공정비대대',-697,56],['제111전투비행대대',-397,28],...Object.values(LCZONES).map(Z=>['라스트 찬스',...Z.P(-1243,192)]),["수송대대",922,-28],["방공포병대대",1121,26],['대대 본부 · 생활관',-700,BNZ],["C-17 계류장",860,84],['관제탑',TWR.x,TWR.z],['소방대 · 공병대대',1238,82],["정비고",514,-34],["유류 저장소",1025,-51],['유도로',-600,150]];
 // 3인칭 시점: 내 모습(사령관)을 뒤에서 비춤. 벽에 막히면 카메라가 앞으로 당겨짐
 let TP=false;const AV={g:new THREE.Object3D(),v:0,x:0,z:0,P:null};
 function tpTick(dt){const on=TP&&!boarded&&!towerMode;if(on&&!AV.P){AV.P=mkPerson(pos.x,pos.z,yaw+PI,{uni:pM.olive});AV.P.mode='idle';AV.x=pos.x;AV.z=pos.z;}const P=AV.P;if(!P)return;P.g.visible=on;if(!on){P.att=null;return;}
@@ -168,7 +168,7 @@ function loop(){
   if(runShow!==runShown){runShown=runShow;$('runInd').classList.toggle('on',runShow&&TOUCH);}
   tbUpdate();updateAlert(Math.min(raw,.1),now);updShelters(Math.min(raw,.1));updC17(Math.min(raw,.1));updateScramble(dt);
   atcTick(now);cmdTick(now);ordTick(now);hqBoardTick(now);evTick(dt);warTick(dt);if(st.playing)todTick(dt);wxTick(dt,inNow);campTick(dt);dirTick(dt);{const fv=68/ZOOM;if(camera.fov!==fv){camera.fov=fv;camera.updateProjectionMatrix();}}
-  updVehicles(dt);updPeople(dt);updProps();updateJetAudio();for(const f of FLAGS){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.5;p.setZ(i,Math.sin(x*2.2-now*.004)*.18*x/3);}p.needsUpdate=true;}
+  updVehicles(dt);updPeople(dt);updProps();updateJetAudio();canTick(Math.min(dt,.1));for(const f of FLAGS){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.5;p.setZ(i,Math.sin(x*2.2-now*.004)*.18*x/3);}p.needsUpdate=true;}
   {const near=updTraffic(dt);if(jetG&&ac)jetG.gain.setTargetAtTime(Math.min(.5,60/(near+40)),ac.currentTime,.3);}
   parkCull(now);mrgTick(now);let cam=camera;
   if(mapOpen){const a=innerWidth/innerHeight;Object.assign(mapCam,{left:-MV.h*a,right:MV.h*a,top:MV.h,bottom:-MV.h});mapCam.position.set(MV.cx,3000,MV.cz);mapCam.up.set(0,0,-1);mapCam.lookAt(MV.cx,0,MV.cz);mapCam.updateProjectionMatrix();

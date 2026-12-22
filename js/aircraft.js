@@ -129,10 +129,30 @@ function initUnits(lod,F){const fab=[[.62,1.9,-9.4],[-.62,1.9,-9.4]],f22ab=[[.55
   for(const S of HAS)add(S.no+'호','f15e','H',S.loop==='W'?'H1':'H2',{sh:S,dep:hasDep(S),arr:{ex:400,tail:hasTail(S)},tow:{c:[S.x,S.z],hd:S.hd}},`${S.no}호 엄체호`);
   for(const S of WHAS)add(S.no+'호','f15e','H','H3',{sh:S,dep:whDep(S),arr:{ex:400,tail:whTail(S)},tow:{c:[S.x,S.z],hd:0}},`${S.no}호 엄체호 (서쪽)`);
   const ap=(L,grp,nm)=>L.forEach(([x,ty],i)=>{if(ty!=='f15e'&&ty!=='f18'&&!F(ty))return;add(`${{AW:'서',AE:'동',AC:'랩'}[grp]}${i+1}`,ty,'A',grp,{x,dep:grp==="AW"?apDep(x,108):grp==="AC"?apDep(x,92):apDep(x,100),arr:{ex:1388,tail:grp==="AW"?apTail(x,20):grp==="AC"?hgTail(x,92,90,58):aeTail(x)}},`${nm} ${i+1}번`);});
-  ap(APRON_W,'AW','서쪽 주기장');ap(APRON_E,'AE','동쪽 F-35 차양');ap(APRON_C,'AC','F-22 랩터 격납고');
+  ap(APRON_E,'AE','동쪽 F-35 차양');ap(APRON_C,'AC','F-22 랩터 격납고');
   if(F('f16'))TWINS.forEach(T=>T.bays.forEach(b=>add(b.no,'f16','A','HS',{bh:b.H,dep:b.dep,arr:{side:'S',lcS:true,tail:b.tail},tow:{c:[b.wx,b.wz],hd:T.th}},`쌍둥이 격납고 ${b.no} (단지 ${+b.no.slice(1)>14?2:1})`)));
   if(F('f35'))FDOME.forEach(S=>add('F'+S.no.padStart(2,'0'),'f35','H','HF',{sh:S,dep:S.dep,arr:{side:'S',lcS:true,tail:S.tail},tow:{c:[S.x,S.z],hd:S.hd}},`F-35 엄체호 ${S.no}호 (단지 ${+S.no>8?2:1})`));MKJ=mk;}
 let MKJ=null;
+// 2026-12-22 캐노피: 엔진 꺼진 채 주기 중이면 열려 있고, 시동을 걸면 닫힘. 유리 부분만 경첩(F-35는 앞 · 나머지는 뒤)을 중심으로 돌림. F-15K는 앞유리(z>6.0)는 고정
+const CAN_DEF={f15e:{re:/^(airframe|lod)_[45]$/,cut:6.0,a:-.95},f16:{re:/^f16_2[45]$/,a:-.72,hy:.08},f22:{re:/^f22_26$/,a:-.8},f35:{re:/^f35_4$/,a:.62,front:1}},CANJ=[],CANSPL={};
+function canSplit(geo,rel,cut){const k=geo.uuid;if(CANSPL[k])return CANSPL[k];const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position,n=p.count/3|0,keep=[],mov=[],v=new THREE.Vector3();
+  for(let i=0;i<n;i++){let z=0;for(let j=0;j<3;j++){v.fromBufferAttribute(p,i*3+j).applyMatrix4(rel);z+=v.z/3;}(z<cut?mov:keep).push(i);}
+  const sub=L=>{const o=new THREE.BufferGeometry();for(const nm in g.attributes){const a=g.attributes[nm],s=a.itemSize,arr=new Float32Array(L.length*3*s),get=[a.getX,a.getY,a.getZ,a.getW];
+    L.forEach((t,j)=>{for(let q=0;q<3;q++)for(let c=0;c<s;c++)arr[(j*3+q)*s+c]=get[c].call(a,t*3+q);});o.setAttribute(nm,new THREE.BufferAttribute(arr,s,a.normalized));}return o;};
+  return CANSPL[k]=mov.length?[sub(keep),sub(mov)]:null;}
+function canInit(J,type){const D=CAN_DEF[type];if(!D||J.can)return;const g=J.g,P=g.children[0];if(!P)return;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),ms=[],parts=[];
+  P.traverse(o=>{if(o.isMesh&&D.re.test(o.name))ms.push(o);});if(!ms.length)return;
+  for(const m of ms){if(D.cut==null){parts.push(m);continue;}const rel=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld),sp=canSplit(m.geometry,rel,D.cut);if(!sp)continue;
+    m.geometry=sp[0];const c=new THREE.Mesh(sp[1],m.material);c.name=m.name+'_can';c.castShadow=false;c.renderOrder=m.renderOrder;m.add(c);c.updateMatrixWorld(true);parts.push(c);}
+  if(!parts.length)return;const box=new THREE.Box3();parts.forEach(p=>{const b=new THREE.Box3().setFromObject(p);b.applyMatrix4(inv);box.union(b);});
+  const toP=new THREE.Matrix4().copy(P.matrixWorld).invert().multiply(g.matrixWorld),h=new THREE.Vector3(0,box.min.y+(box.max.y-box.min.y)*(D.hy==null?.3:D.hy),D.front?box.max.z:box.min.z).applyMatrix4(toP);
+  const ax=new THREE.Vector3(1,0,0).transformDirection(toP);const pv=new THREE.Group();pv.position.copy(h);P.add(pv);pv.updateMatrixWorld(true);parts.forEach(p=>pv.attach(p));
+  J.can={pv,ax,a:D.a,s:1,snd:0};canSet(J.can);CANJ.push(J);}
+function canSet(C){const e=C.s*C.s*(3-2*C.s);C.pv.quaternion.setFromAxisAngle(C.ax,C.a*e);}
+function canTick(dt){for(const J of CANJ){const C=J.can,run=J.act||J.engT!=null||J.crashed||(boarded&&boarded.it&&boarded.it.J===J&&engineOn),w=run?0:1;if(C.s===w){C.snd=0;continue;}
+    if(!J.g.visible){C.s=w;canSet(C);continue;}
+    if(!C.snd){C.snd=1;const p=J.g.position,d=Math.hypot(p.x-camera.position.x,p.z-camera.position.z);if(ac&&d<60){const v=.05*Math.min(1,12/(d+4));tone(320,300,3.6,'triangle',v*.5);tone(95,92,3.8,'sawtooth',v);setTimeout(()=>tone(140,60,.16,'sine',v*3),3700);}}
+    C.s=Math.max(0,Math.min(1,C.s+Math.sign(w-C.s)*dt/4));canSet(C);}}
 // 렉 줄이기: 문 닫힌 엄체호 · 격납고 안에 서 있는 기체는 밖(45m 넘게 떨어진 곳)에서 안 보이므로 그리지 않음
 // 렉 줄이기 2: 멀리 있는 작은 물체(가로등 · 표지판 · 작은 장비 등)는 화면에 몇 점밖에 안 되므로 그리지 않음 (지도 볼 때는 모두 그림) — 연기 · 불꽃 입자 묶음(InstancedMesh)처럼 여러 곳에 흩어져 그려지는 물체는 빼야 함(예전엔 이것까지 숨겨 미사일 연기 · 폭발이 안 보였음)
 let DC=null,dcT0=0;

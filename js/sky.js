@@ -223,4 +223,4 @@ function eqTick(J,dt){const g=J.g,e=g.userData.eq;if(!e)return;if(g.userData.whl
 function landSpotTick(){if(landBest&&landBD<2500){const g=landBest,P=LTP[g.userData.eq.type].land;landSpot.position.copy(g.localToWorld(_pv.set(P[0],P[1],P[2]+.5)));landSpot.target.position.copy(g.localToWorld(_pv.set(0,-22,80)));landSpot.intensity=2.2;}else landSpot.intensity=0;landBest=null;landBD=1e9;}
 function mkJet(src,extra,stores,ab,type){const g=new THREE.Group();const a=src.clone(true);a.visible=true;g.add(a);if(extra){const d=extra.clone(true);d.visible=true;g.add(d);}
   (stores||[]).forEach(n=>{if(STORE[n]){const q=STORE[n].clone(true);q.visible=true;g.add(q);}});if(type==='f15e')snugAll(g,'f15e');g.traverse(q=>{if(q.isMesh)q.castShadow=true;});scene.add(g);
-  const J={g,m:{g,o:{},ab:addAB(g,ab),v:0,path:null}};J.m.ab.forEach(c=>c.userData.keep=true);if(extra)g.children[1].userData.doors=true;if(type)equip(g,type);return J;}
+  const J={g,m:{g,o:{},ab:addAB(g,ab),v:0,path:null}};J.m.ab.forEach(c=>c.userData.keep=true);if(extra)g.children[1].userData.doors=true;if(type){equip(g,type);canInit(J,type);}return J;}
