@@ -122,7 +122,7 @@ function buildF18(){if(F18T)return F18T;const root=new THREE.Group();root.name='
 // 복제한 기체에서 바퀴 · 다리를 찾아 이륙 뒤 숨김(eqTick의 gearM)
 function f18Gear(g){const a=g.children[0];g.userData.gearM=F18T.userData.gearIdx.map(i=>a.children[i]).filter(Boolean);}
 // 출격 자원: 엄체호(F-15K만) · 서쪽 주기장(F-16) · 동쪽 차양(F-35) · 중앙 차양(F-22) · 폭격기 대대
-function initUnits(lod,F){const fab=[[.62,1.9,-9.4],[-.62,1.9,-9.4]],f22ab=[[.55,1.55,-8.6],[-.55,1.55,-8.6]],f35ab=[[0,1.5,-7.3]],f16ab=[[0,1.92,-6.0]];
+function initUnits(lod,F){const fab=AB_PTS.f15e,f22ab=AB_PTS.f22,f35ab=AB_PTS.f35,f16ab=AB_PTS.f16;
   const f18ab=[[.62,1.94,-9.45],[-.62,1.94,-9.45]];
   const mk=ty=>ty==='f18'?(J=>{f18Gear(J.g);return J;})(mkJet(buildF18(),null,[],f18ab,'f18')):ty==='f15e'?mkJet(lod,null,[],fab,'f15e'):ty==='f22'?mkJet(F('f22'),F('f22_dc'),[],f22ab,'f22'):ty==='f35'?mkJet(F('f35'),F('f35_dc'),[],f35ab,'f35'):mkJet(F('f16'),null,[],f16ab,'f16');
   const add=(no,ty,side,grp,home,label)=>{const J=mk(ty);J.home=home;J.type=ty;if(ty!=='f18')setLoadout(J.g,ty,ty==='f15e'||ty==='f16'?'TR':'NONE');if(ty==='f35')insPut(J.g.children[0],'f35',grp==='AE'?'uslow':'roklow');regFlightJet(J,ty);const U={no,type:ty,side,grp,J,F:null,label};J.U=U;J.cs=no;UNITS.push(U);parkPose(J,home);};
@@ -134,7 +134,7 @@ function initUnits(lod,F){const fab=[[.62,1.9,-9.4],[-.62,1.9,-9.4]],f22ab=[[.55
   if(F('f35'))FDOME.forEach(S=>add('F'+S.no.padStart(2,'0'),'f35','H','HF',{sh:S,dep:S.dep,arr:{side:'S',lcS:true,tail:S.tail},tow:{c:[S.x,S.z],hd:S.hd}},`F-35 엄체호 ${S.no}호 (단지 ${+S.no>8?2:1})`));MKJ=mk;}
 let MKJ=null;
 // 2026-12-22 캐노피: 엔진 꺼진 채 주기 중이면 열려 있고, 시동을 걸면 닫힘. 유리 부분만 경첩(F-35는 앞 · 나머지는 뒤)을 중심으로 돌림. F-15K는 앞유리(z>6.0)는 고정
-const CAN_DEF={f15e:{re:/^(airframe|lod)_[45]$/,cut:6.0,a:-.95},f16:{re:/^f16_2[45]$/,a:-.72,hy:.08},f22:{re:/^f22_26$/,a:-.8},f35:{re:/^f35_4$/,a:.62,front:1}},CANJ=[],CANSPL={};
+const CAN_DEF={f15e:{re:/^(airframe|lod)_[45]$/,cut:6.0,a:-.61},f16:{re:/^f16_2[45]$/,a:-.61,hy:.08},f22:{re:/^f22_26$/,a:-.61},f35:{re:/^f35_4$/,a:.61,front:1}},CANJ=[],CANSPL={};
 function canSplit(geo,rel,cut){const k=geo.uuid;if(CANSPL[k])return CANSPL[k];const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position,n=p.count/3|0,keep=[],mov=[],v=new THREE.Vector3();
   for(let i=0;i<n;i++){let z=0;for(let j=0;j<3;j++){v.fromBufferAttribute(p,i*3+j).applyMatrix4(rel);z+=v.z/3;}(z<cut?mov:keep).push(i);}
   const sub=L=>{const o=new THREE.BufferGeometry();for(const nm in g.attributes){const a=g.attributes[nm],s=a.itemSize,arr=new Float32Array(L.length*3*s),get=[a.getX,a.getY,a.getZ,a.getW];

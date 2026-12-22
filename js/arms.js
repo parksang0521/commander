@@ -44,7 +44,7 @@ Object.assign(PRESET.f15e,{AA:'공대공 CAP (AIM-120×4 · AIM-9×2 · 날개 �
 {const o=PRESET.f15e,k=['AA','JDAM','MK82','LGB','SEAD','ASH','AG','CAS','TR','NONE'],c={};k.forEach(q=>c[q]=o[q]);for(const q in o)delete o[q];Object.assign(o,c);}
 PRESET.f16={AA:'공대공 CAP (AIM-120×4 · AIM-9×2 · 연료탱크×2)',JDAM:'폭격 (2,000lb JDAM×2 · 공대공×4 · 연료탱크×2)',MK82:'기지 폭격 (Mk-82×6 · 공대공×4 · 연료탱크×2)',LGB:'갱도 정밀타격 (GBU-12 레이저 유도×4 · 공대공×4 · 연료탱크×2)',
   SEAD:'방공망 제압 (AGM-88 HARM×2 · 공대공×4 · 연료탱크×2)',ASH:'대함 · 대기갑 (AGM-65 매버릭×4 · 공대공×4 · 연료탱크×2)',TR:'기본 (날개 연료탱크×2)',NONE:'무장 해제'};
-const LOADC={f15e:{AA:{AIM120:4,AIM9:2},JDAM:{GBU31:2,AIM120:2,AIM9:2},MK82:{MK82:12,AIM120:2,AIM9:2},LGB:{GBU12:4,AIM120:2,AIM9:2},SEAD:{AGM88:2,AIM120:2,AIM9:2},ASH:{AGM65:6,AIM120:2,AIM9:2},AG:{TAURUS:2,GBU31:4,AIM120:2,AIM9:2},CAS:{GBU12:6,AIM9:2}},
+const LOADC={f15e:{AA:{AIM120:6,AIM9:2},JDAM:{GBU31:2,AIM120:2,AIM9:2},MK82:{MK82:12,AIM120:2,AIM9:2},LGB:{GBU12:4,AIM120:2,AIM9:2},SEAD:{AGM88:2,AIM120:2,AIM9:2},ASH:{AGM65:6,AIM120:2,AIM9:2},AG:{TAURUS:2,GBU31:4,AIM120:2,AIM9:2},CAS:{GBU12:6,AIM9:2}},
   f16:{AA:{AIM120:4,AIM9:2},JDAM:{GBU31:2,AIM120:2,AIM9:2},MK82:{MK82:6,AIM120:2,AIM9:2},LGB:{GBU12:4,AIM120:2,AIM9:2},SEAD:{AGM88:2,AIM120:2,AIM9:2},ASH:{AGM65:4,AIM120:2,AIM9:2}},
   f22:{AA:{AIM120:6}},f35:{AA:{AIM120:4},AG:{GBU31:2,AIM120:2}},f18:{AA:{AIM120:4,AIM9:2},AG:{GBU12:4,AIM9:2}},b52:{BOMB:{GBU31:12,MK82:27}},b1b:{BOMB:{GBU31:24}},b2:{BOMB:{GBU31:16},MOP:{GBU57:2}}};   // 2026-12-08: B-52 날개 JDAM 12 + 폭탄창 Mk-82 27 · B-1B JDAM 24 · B-2 JDAM 16 또는 GBU-57 2
 const AAMIS=new Set(['CAP','ESC','TESC','AAR','INT','STK','CAPR']);
@@ -365,13 +365,21 @@ pave(712,-24,200,22,concMat(200,22),-.0205);   // 이글루 앞 공용 마당 �
 
 /* ---- 2026-12-08: B-52H 날개 파일런 (동체와 안쪽 엔진 사이, 좌우 4.0m · 모델 원래 파일런 자리) — 유선형 파일런 + 흔들림 방지 버팀쇠 + 대형 무장 어댑터 빔(HSAB).
    출격 무장(BOMB)이면 파일런마다 2,000lb JDAM 6발(앞 · 뒤 묶음 × 3발)을 매달고, 투하하면 하나씩 사라짐 ---- */
-function b52Pylons(g){if(g.userData.b52p)return;g.userData.b52p=1;const pm=M(0x2e3336,.6,.4),dk=M(0x1e2225,.6,.4);   // 2026-12-10: 모델에 원래 있는 파일런 자리(x ±4.0)에 하나로 합침 — 예전엔 ±6.5에 따로 달아 날개마다 파일런이 두 개로 보였음
-  for(const sd of[-1,1]){const x=sd*4.0,P=new THREE.Group();P.userData.keep=true;g.add(P);
-    box(.46,1.1,6.4,pm,x,3.42,7.8,P);const nc=cyl(.02,.23,1.3,pm,10);nc.rotation.x=PI/2;nc.scale.set(1,1,2.4);nc.position.set(x,3.42,11.6);P.add(nc);
-    const tl=box(.32,.55,1.3,pm,x,3.62,4.2,P);tl.rotation.x=-.42;
-    box(.36,.34,7.6,dk,x,2.74,7.6,P);for(const zz of[4.2,7.6,11])box(.52,.18,.28,dk,x,2.6,zz,P);
-    for(const zz of[5.6,9.6])for(const s of[-1,1]){const b=box(.06,.42,.06,dk,x+s*.25,2.76,zz,P);b.rotation.z=s*.5;}
-    P.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;}});}}
+// 2026-12-22 B-52 날개 파일런: 얇은 칼날 단면(최대 두께 .3m, 앞 · 뒤 끝은 날카롭게) · 아래 앞이 앞으로 길게 나온 경사 앞전 + HSAB(대형 무장 어댑터 빔: 가는 사각 빔 + 앞뒤 뾰족한 덮개 + 고리 · 흔들림 방지대). 재질별로 합쳐 파일런 하나 = 2개 그리기
+let B52PG=null;
+function b52PylGeo(){if(B52PG)return B52PG;const Nu=28,Nv=5,yB=2.9,yT=4.0,zTEb=4.7,zTEt=3.7,zLEb=12.6,zLEt=10.6,th=u=>.15*Math.pow(Math.max(0,4*u*(1-u)),.62)+.004;
+  const pos=[],idx=[];const P=(u,v,sd)=>{const zT=zTEb+(zTEt-zTEb)*v,zL=zLEb+(zLEt-zLEb)*v;return [sd*th(u)*(1-.25*v),yB+(yT-yB)*v,zT+(zL-zT)*u];};
+  for(const sd of[-1,1]){const o=pos.length/3;for(let j=0;j<=Nv;j++)for(let i=0;i<=Nu;i++)pos.push(...P(i/Nu,j/Nv,sd));for(let j=0;j<Nv;j++)for(let i=0;i<Nu;i++){const a=o+j*(Nu+1)+i,b=a+1,c=a+Nu+1,d=c+1;sd>0?idx.push(a,b,c,b,d,c):idx.push(a,c,b,b,c,d);}}
+  {const o=pos.length/3;for(let i=0;i<=Nu;i++){pos.push(...P(i/Nu,0,-1),...P(i/Nu,0,1));}for(let i=0;i<Nu;i++){const a=o+i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}   // 아래 면
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);const G=g.toNonIndexed();G.computeVertexNormals();G.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(G.attributes.position.count*2),2));
+  const L=[],tr=(q,x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>{q=q.index?q.toNonIndexed():q;q.scale(sx,sy,sz);if(rx)q.rotateX(rx);if(rz)q.rotateZ(rz);q.translate(x,y,z);L.push(q);};
+  tr(new THREE.BoxGeometry(.28,.3,6.6),0,2.73,7.9);   // HSAB 빔
+  {const c=new THREE.ConeGeometry(.2,1.5,4,1);c.rotateY(PI/4);tr(c,0,2.73,11.95,PI/2,0,1,1,1.05/1.414*1.414);const d=new THREE.ConeGeometry(.2,1.0,4,1);d.rotateY(PI/4);tr(d,0,2.73,4.1,-PI/2);}   // 앞뒤 뾰족한 덮개
+  for(const zz of[5.6,9.6]){tr(new THREE.BoxGeometry(.5,.07,.22),0,2.56,zz);for(const s of[-1,1])tr(new THREE.BoxGeometry(.045,.3,.05),s*.2,2.7,zz+.25,0,s*.45);}   // 무장 고리 · 흔들림 방지대
+  for(const zz of[6.2,9.0])tr(new THREE.BoxGeometry(.2,.16,.5),0,2.94,zz);   // 빔 걸쇠
+  const I4=new THREE.Matrix4();return B52PG=[mrgGeo([G],[I4]).geo,mrgGeo(L,L.map(()=>I4)).geo];}
+function b52Pylons(g){if(g.userData.b52p)return;g.userData.b52p=1;const pm=M(0x2e3336,.55,.4),dk=M(0x1e2225,.6,.4),[pg,bg]=b52PylGeo();
+  for(const sd of[-1,1]){const P=new THREE.Group();P.userData.keep=true;P.position.x=sd*4.0;g.add(P);for(const [geo,m] of[[pg,pm],[bg,dk]]){const q=new THREE.Mesh(geo,m);q.castShadow=true;q.receiveShadow=true;P.add(q);}}}
 function b52Ext(g,on){for(let i=g.children.length-1;i>0;i--)if(g.children[i].userData.ext)g.remove(g.children[i]);if(!on)return;
   for(const sd of[-1,1])for(const zz of[9.6,5.6]){const x=sd*4.0;
     const add=(dx,ya,rz)=>{const m=hangW(g,'GBU31',x+dx,3,zz,{rz});if(m){m.position.x=x+dx;m.position.y=ya;m.userData.wt='GBU31';m.userData.ag=true;m.userData.ext=1;}};

@@ -57,6 +57,19 @@ function tone(f1,f2,d,type='square',v=.12){if(!ac)return;const t=ac.currentTime,
 function recHist(a){const J=a.J,h=J.hist||(J.hist=[]);const ab=(J.m&&J.m.abT>0)?1:0;h.push([SIMT,a.x,a.alt,a.z,ab,a.v]);while(h.length>2&&SIMT-h[0][0]>12)h.shift();}
 function histAt(h,t){if(t<=h[0][0])return h[0];for(let i=h.length-1;i>0;i--){const b=h[i],a=h[i-1];if(a[0]<=t){const f=(t-a[0])/Math.max(1e-6,b[0]-a[0]);return a.map((v,k)=>v+(b[k]-v)*f);}}return h[h.length-1];}
 const _cr=new THREE.Vector3(),_cf=new THREE.Vector3();
+// 2026-12-22: 기종별 엔진 소리 — w:팬 휘파람 [기본, 출력 따라 오르는 폭] · k:휘파람 4음(가까운 값끼리 맥놀이 — 엔진 수가 많을수록 더 웅웅) · wg 휘파람 · rg 굉음 · rf 굉음 밝기 · mg 저음 울림 · cg 크래클 · bz [톱니 하울 분모, 크기] · sp 스풀 속도(클수록 느림) · prop 프로펠러 날개 통과음(Hz)
+const ETP={f15e:{w:[1500,1250],k:[1,1.0016,1.83,1.835],wg:1,rg:1,rf:1,mg:1,cg:1,bz:[14,.06],sp:1},
+  f18:{w:[1650,1300],k:[1,1.0019,1.9,1.906],wg:1,rg:.95,rf:1.05,mg:.9,cg:1,bz:[13,.06],sp:.95},
+  f16:{w:[1750,1350],k:[1,1.0003,1.62,1.6205],wg:.9,rg:.85,rf:1.1,mg:.8,cg:.9,bz:[16,.05],sp:.85},
+  f22:{w:[1300,1000],k:[1,1.0022,2.1,2.106],wg:.8,rg:1.25,rf:.85,mg:1.3,cg:1.3,bz:[11,.09],sp:1.1},
+  f35:{w:[1050,950],k:[1,1.0004,2.4,2.41],wg:.7,rg:1.4,rf:.72,mg:1.65,cg:1.5,bz:[9,.13],sp:1.1},
+  b52:{w:[2300,700],k:[1,1.006,1.013,1.021],wg:1.5,rg:1.3,rf:.68,mg:1.5,cg:.55,bz:[20,.1],sp:1.9},
+  b1b:{w:[1200,900],k:[1,1.004,1.009,1.9],wg:1,rg:1.45,rf:.7,mg:1.7,cg:1.1,bz:[10,.08],sp:1.5},
+  b2:{w:[1400,800],k:[1,1.003,1.007,2.2],wg:.55,rg:.85,rf:.5,mg:1.2,cg:.2,bz:[12,.03],sp:1.5},
+  c17:{w:[900,1500],k:[1,1.003,2,2.006],wg:1.5,rg:.85,rf:.78,mg:1.1,cg:.08,bz:[6,.13],sp:1.7},
+  c5:{w:[800,1400],k:[1,1.004,2,2.009],wg:1.4,rg:.9,rf:.72,mg:1.2,cg:.08,bz:[6,.12],sp:1.8},
+  kc330:{w:[1000,1600],k:[1,1.0012,2,2.003],wg:1.3,rg:.8,rf:.8,mg:1,cg:.06,bz:[6,.1],sp:1.7},
+  c130:{w:[3200,1200],k:[1,1.002,1.5,1.503],wg:.45,rg:.55,rf:.5,mg:1.2,cg:0,bz:[1,.3],sp:1.3,prop:68}};
 function updateJetAudio(){if(!ac||!VOICES.length)return;const L=camera.position,C=343,t=ac.currentTime;
   if(windG){const k=.5+.5*Math.sin(t*.13)*Math.sin(t*.37+1);windG.gain.setTargetAtTime(towerMode?.012:.012+.035*k,t,.8);}
   {const ins=indoor(L.x,L.z);wetG.gain.setTargetAtTime(ins?.5:.12,t,.4);}camera.getWorldDirection(_cf);_cr.set(-_cf.z,0,_cf.x).normalize();
@@ -70,21 +83,22 @@ function updateJetAudio(){if(!ac||!VOICES.length)return;const L=camera.position,
   for(const V of VOICES){const c=top.find(c=>c.J===V.J);const tc=.08,dt=Math.min(.5,Math.max(0,t-V.lt));V.lt=t;
     if(!c){V.out.gain.setTargetAtTime(0,t,.4);V.J0=null;continue;}
     if(c.J.eng&&c.J.eng.pg)c.J.eng.pg.gain.setTargetAtTime(0,t,1.5);   // 시동 소리는 택싱부터 이 목소리가 이어받음
-    const tgt=c.ab?1:c.T;if(V.J0!==c.J){V.J0=c.J;V.N=tgt;V.A=c.ab?1:0;}
-    V.N+=(tgt-V.N)*(1-Math.exp(-dt/(tgt>V.N?1.7:2.6)));const ab0=V.A>.5;V.A+=((c.ab?1:0)-V.A)*(1-Math.exp(-dt/.3));const N=V.N,A=V.A;
+    const E=ETP[c.J.type]||ETP.f15e,tgt=c.ab?1:c.T;if(V.J0!==c.J){V.J0=c.J;V.N=tgt;V.A=c.ab?1:0;}
+    V.N+=(tgt-V.N)*(1-Math.exp(-dt/((tgt>V.N?1.7:2.6)*E.sp)));const ab0=V.A>.5;V.A+=((c.ab?1:0)-V.A)*(1-Math.exp(-dt/.3));const N=V.N,A=V.A;
     const dop=Math.max(.55,Math.min(1.8,C/(C+c.vr))),gd=Math.pow(1+c.d/110,-1.35),behind=(1-c.front)/2,fr=1-behind;
     if(!ab0&&V.A>.5&&c.d<4000)abThump(V,Math.min(.9,gd*2.2));
     V.out.gain.setTargetAtTime(1,t,.05);if(V.pan)V.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,c.pan)),t,tc);
     {const hs=Math.max(.5,c.a.alt+1),hl=camera.position.y,dh=Math.max(1,Math.sqrt(Math.max(1,c.d*c.d-(hs-hl)**2)));const dd=(Math.hypot(dh,hs+hl)-Math.hypot(dh,hs-hl))/C;V.dl.delayTime.setTargetAtTime(Math.max(.00005,Math.min(.15,dd)),t,.04);}
     V.air.frequency.setTargetAtTime(Math.max(220,Math.min(16000,19000/(1+c.d/230))),t,tc);
-    V.roar.fl.frequency.setTargetAtTime(450+2600*N+2200*A,t,tc);V.roar.s.playbackRate.setTargetAtTime(dop*(.9+.2*N),t,tc);V.roar.g.gain.setTargetAtTime(gd*(.07+.8*Math.pow(N,1.6))*(.4+1.2*behind)*(1+.5*A),t,tc);
-    V.rum.s.playbackRate.setTargetAtTime(dop,t,tc);V.rum.g.gain.setTargetAtTime(gd*(.1+.7*N*N)*(.6+.6*behind)*(1+.9*A),t,tc);
+    V.roar.fl.frequency.setTargetAtTime((450+2600*N+2200*A)*E.rf,t,tc);V.roar.s.playbackRate.setTargetAtTime(dop*(.9+.2*N),t,tc);V.roar.g.gain.setTargetAtTime(E.rg*gd*(.07+.8*Math.pow(N,1.6))*(.4+1.2*behind)*(1+.5*A),t,tc);
+    V.rum.s.playbackRate.setTargetAtTime(dop,t,tc);V.rum.g.gain.setTargetAtTime(E.mg*gd*(.1+.7*N*N)*(.6+.6*behind)*(1+.9*A),t,tc);
     const ag=gd*1.3*A*(.6+.8*behind);V.ab.g.gain.setTargetAtTime(ag,t,tc);V.abm.gain.setTargetAtTime(ag*.45,t,tc);V.ab.s.playbackRate.setTargetAtTime(dop*.8,t,tc);
-    V.crk.s.playbackRate.setTargetAtTime(dop,t,tc);V.crk.g.gain.setTargetAtTime(gd*(1.5*A+1.6*Math.max(0,N-.78))*(.2+1.1*behind),t,.12);
-    const fw=(1500+1250*N)*dop,wf=gd*(c.air?.5:1)*(.3+1.2*fr*fr)*(1-.55*A)*Math.min(1,900/(c.d+200));
-    for(const q of V.osc){q.o.frequency.setTargetAtTime(fw*q.k,t,tc);q.g.gain.setTargetAtTime(wf*(q.k<1.5?.05:.022)*(.7+.5*N),t,tc);}
+    V.crk.s.playbackRate.setTargetAtTime(dop,t,tc);V.crk.g.gain.setTargetAtTime(E.cg*gd*(1.5*A+1.6*Math.max(0,N-.78))*(.2+1.1*behind),t,.12);
+    const fw=(E.w[0]+E.w[1]*N)*dop,wf=E.wg*gd*(c.air?.5:1)*(.3+1.2*fr*fr)*(1-.55*A)*Math.min(1,900/(c.d+200));
+    V.osc.forEach((q,i)=>{q.o.frequency.setTargetAtTime(fw*E.k[i],t,tc);q.g.gain.setTargetAtTime(wf*(E.k[i]<1.4?.05:.022)*(.7+.5*N),t,tc);});
     V.wn.fl.frequency.setTargetAtTime(fw,t,tc);V.wn.g.gain.setTargetAtTime(wf*.5,t,tc);
-    V.buzz.o.frequency.setTargetAtTime(fw/14,t,tc);V.buzz.b.frequency.setTargetAtTime(800+900*N,t,tc);V.buzz.g.gain.setTargetAtTime(wf*.06*(N<.6?1:.45),t,tc);}
+    if(E.prop){V.buzz.o.frequency.setTargetAtTime(E.prop*(.9+.12*N)*dop,t,tc);V.buzz.b.frequency.setTargetAtTime(240+420*N,t,tc);V.buzz.g.gain.setTargetAtTime(gd*E.bz[1]*(.5+.8*N)*(.6+.5*fr),t,tc);}   // 프로펠러: 웅웅거리는 날개 통과음
+    else{V.buzz.o.frequency.setTargetAtTime(fw/E.bz[0],t,tc);V.buzz.b.frequency.setTargetAtTime(800+900*N,t,tc);V.buzz.g.gain.setTargetAtTime(wf*E.bz[1]*(N<.6?1:.45),t,tc);}}
   // 차량 엔진: 가장 가까운 움직이는 차량 하나
   if(vehV){let best=null,bd=1e9;for(const v of VEH){const p=v.g.position,d=Math.hypot(p.x-L.x,p.z-L.z);if(d<bd){bd=d;best=v;}}
     if(best){vehV.o.frequency.setTargetAtTime(38+best.v*3.5,t,.2);vehV.out.gain.setTargetAtTime(Math.min(.35,14/(bd+12))*(.5+Math.min(1,best.v/6)),t,.2);}else vehV.out.gain.setTargetAtTime(0,t,.3);}}
@@ -243,11 +257,13 @@ $('reset').onclick=()=>{resetLoad();play();};
 const toMenu=()=>{$('pause').hidden=$('done').hidden=true;goOffice();play();toast('비행단장실');};
 $('toMenu').onclick=toMenu;$('dMenu').onclick=toMenu;
 $('dStay').onclick=()=>{$('done').hidden=true;play();};
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&st.playing&&!fallback&&!mapOpen&&!uiOpen)pause();});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)freeCur=false;if(!locked&&st.playing&&!fallback&&!mapOpen&&!uiOpen&&!freeCur)pause();});
+// 2026-12-22: 우클릭 = 화면 고정(마우스 커서로 버튼 클릭) ↔ 다시 우클릭 = 마우스로 시점 이동. ESC는 일시정지
+var freeCur=false;addEventListener('contextmenu',e=>{if(st.started)e.preventDefault();});addEventListener('mousedown',e=>{if(e.button!==2||TOUCH||!st.playing||towerMode||mapOpen||fallback)return;e.preventDefault();if(locked){freeCur=true;document.exitPointerLock();toast('화면 고정 — 마우스로 버튼을 누르세요 · 우클릭하면 다시 시점 이동');}else{if(uiOpen)return;freeCur=false;lock();}});addEventListener('keydown',e=>{if(e.code==='Escape'&&freeCur&&st.playing&&!uiOpen&&!mapOpen){freeCur=false;pause();}});
 document.addEventListener('pointerlockerror',()=>{fallback=true;});
 function pause(){st.playing=false;$('touch').hidden=true;$('topbar').hidden=true;toggleRadar(false);$('setp').hidden=true;$('bSet').classList.remove('on');joyReset();Object.keys(keys).forEach(k=>keys[k]=false);eDown=false;
   $('pInfo').textContent=`제7전술비행단장 · 소장 ★★ · 근무 ${fmtT(performance.now()-st.t0)} · 작전 중 편대 ${FLIGHTS.filter(F=>F.st!=='park').length} · 돌발상황 대응 ${EV.ok}건`;$('pause').hidden=false;}
-renderer.domElement.addEventListener('click',()=>{if(st.started&&st.playing&&!locked&&!fallback)lock();});
+renderer.domElement.addEventListener('click',()=>{if(st.started&&st.playing&&!locked&&!fallback&&!freeCur)lock();});
 renderer.domElement.addEventListener('mousedown',()=>drag=true);addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{if(!st.playing)return;if(mapOpen){if(drag){const k=2*MV.h/innerHeight;MV.cx-=e.movementX*k;MV.cz-=e.movementY*k;}return;}if(locked||(fallback&&drag)){yaw-=e.movementX*.0022/ZOOM;pitch=Math.max(-1.45,Math.min(1.35,pitch-e.movementY*.0022/ZOOM));}});
 addEventListener('keydown',e=>{

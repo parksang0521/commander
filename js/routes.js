@@ -12,7 +12,7 @@ function poseAt(m,s,dt,vAct){const P=m.path,L=P[P.length-1][4];if(!m.loop)s=Math
   m.g.position.set(p[0]+gx*Math.cos(hdg),p[2]+gy,p[1]-gx*Math.sin(hdg));m.g.rotation.order='YXZ';m.g.rotation.set(pt,hdg+gw,m.bank+gr);if(m.nw!=null&&pt<0)m.g.position.y+=Math.sin(-pt)*(m.gz||2.5);
   const acc=dt>0?(v-(m.v??v))/dt:0,clb=dt>0?(p[2]-(m.alt??p[2]))/dt:0;m.v=v;m.alt=p[2];
   m.abT=((v>6&&acc>2.5&&p[2]<5)||(clb>8&&v>60&&p[2]<1400))?1.2:Math.max(0,(m.abT||0)-dt);
-  m.ab.forEach(c=>{c.visible=m.abT>0;c.scale.setScalar(.8+Math.random()*.4);});
+  m.ab.forEach(c=>{c.visible=m.abT>0;c.scale.set(1,1,.93+Math.random()*.14);});
   return Math.hypot(p[0]-camera.position.x,p[1]-camera.position.z,p[2]-camera.position.y)/(v>20?1:3);}
 function poseMover(m,dt){const L=m.path[m.path.length-1][4];const v=pathAt(m.path,m.s,m.o)[3];if(m.loop||m.s<L)m.s+=v*dt;return poseAt(m,m.s,dt);}
 function tTable(P){P[0].t=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];b.t=a.t+(b.hold!=null?b.hold:(b[4]-a[4])/Math.max(.8,(a[3]+b[3])/2));}P.T=P[P.length-1].t;return P;}

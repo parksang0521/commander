@@ -37,7 +37,7 @@ function toggleEngine(){if(!ac)return;
 let mapOpen=false;const MV={cx:-150,cz:120,h:560};
 const mapCam=new THREE.OrthographicCamera(-1,1,1,-1,10,6000);
 function openMap(v){mapOpen=v;$('map').hidden=!v;$('hud').hidden=v;
-  if(v){MV.cx=pos.x;MV.cz=pos.z;MV.h=Math.max(MV.h,260);try{document.exitPointerLock();}catch(e){}}else lock();}
+  if(v){MV.cx=pos.x;MV.cz=pos.z;MV.h=Math.max(MV.h,260);try{document.exitPointerLock();}catch(e){}}else if(!freeCur)lock();}
 let trBuf='',trTimer=0;function goBuf(){clearTimeout(trTimer);const d=TRAVEL[+trBuf-1];trBuf='';$('trBuf').textContent='';if(d)travelTo(d);}
 function travelTo(d){if(d[4]==='tower'){openMap(false);setTower(true);return;}if(towerMode)setTower(false);pos.set(d[1],1.7,d[2]);floorY=gFloor(d[1],d[2]);yaw=d[3];pitch=-.04;crouch=false;openMap(false);toast(d[0]);}
 renderer.domElement.addEventListener('wheel',e=>{if(!mapOpen){if(st.playing){e.preventDefault();setZoom(ZOOM*(1-e.deltaY*.0015));}return;}e.preventDefault();MV.h=Math.max(30,Math.min(MAPMAX,MV.h*(1+e.deltaY*.0012)));},{passive:false});
@@ -48,7 +48,7 @@ function drawMapLabels(){const W=innerWidth,H=innerHeight,v=new THREE.Vector3();
     return `<div class="lb${p.go?' go':''}" data-i="${i}" style="left:${(v.x+1)/2*W}px;top:${(1-v.y)/2*H}px">${p.n}</div>`;}).join('')+campLabels(v,W,H,far)+liveLabels().filter(p=>!far||p.c==='ac').map(p=>{v.set(p.x,0,p.z).project(mapCam);if(Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)return '';return `<div class="lb ${p.c}" style="left:${(v.x+1)/2*W}px;top:${(1-v.y)/2*H-16}px">${p.n}</div>`;}).join('');
   v.set(pos.x,0,pos.z).project(mapCam);const me=$('mapMe');me.style.left=`${(v.x+1)/2*W-8}px`;me.style.top=`${(1-v.y)/2*H-11}px`;
   me.style.transform=`rotate(${Math.atan2(-Math.sin(yaw),Math.cos(yaw))}rad)`;}
-$('mapLabels').addEventListener('click',e=>{const en=e.target.closest('.lb.en');if(en){campFocus(+en.dataset.e);return;}const b=e.target.closest('.lb.go');if(b)travelTo(getPts()[+b.dataset.i].go);});
+$('mapLabels').addEventListener('pointerdown',e=>{if(e.button)return;const en=e.target.closest('.lb.en');if(en){campFocus(+en.dataset.e);return;}const b=e.target.closest('.lb.go');if(b)travelTo(getPts()[+b.dataset.i].go);});
 $('mapClose').onclick=()=>openMap(false);
 // 지도 바로 가기 (사령관 지정): 단지 · 구역마다 하나씩만
 const hasFront=(no,d)=>{const [,,x,z,hd]=HAS_DEF.find(h=>h[0]===no);return [x+Math.sin(hd)*(FZ+FT+d),z+Math.cos(hd)*(FZ+FT+d),hd];};
@@ -100,6 +100,7 @@ const FINAL={uniforms:{tDiffuse:{value:null},exposure:{value:.8},time:{value:0},
     c+=(rnd(vUv*res)-.5)*.022;
     gl_FragColor=vec4(c,1.);}`};
 const CLAMPF={uniforms:{tDiffuse:{value:null}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 v=c.rgb;bvec3 n=notEqual(v,v);v=mix(v,vec3(0.),vec3(n));v=clamp(v,0.,3.);gl_FragColor=vec4(v,1.);}`};   // 빛번짐 전에 깨진 값(NaN)·너무 센 값 정리 → 아이패드에서 번짐이 색 얼룩으로 퍼지던 문제
+const _shR=new THREE.Vector3(),_shV=new THREE.Vector3(),_shP=new THREE.Vector3();
 function makeComposer(){try{
   if(!THREE.EffectComposer||!THREE.UnrealBloomPass||!THREE.ShaderPass)return null;
   const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
@@ -161,14 +162,15 @@ function loop(){
   const inHQ=Math.abs(camera.position.x-HQ.x)<14&&Math.abs(camera.position.z-HQ.z)<6&&camera.position.y<5,inNow=!st.started||inHQ||((q=>q[1]<FZ+.6&&q[1]>-HZ-1&&Math.abs(q[0])<HX+1)(l07(camera.position.x,camera.position.z)));
   hemi.intensity=!inNow?.25+.35*dayF:.16;scene.environment=inNow?envInside:(envOutside||envTex);
   sky.position.copy(camera.position);stars.position.copy(camera.position);skyTick(now);
-  if(sun.visible){sun.position.copy(camera.position).addScaledVector(skyU.sunDir.value,220);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();}
+  if(sun.visible){const d=skyU.sunDir.value,C=sun.shadow.camera,ts=(C.right-C.left)/sun.shadow.mapSize.x,p=camera.position;_shR.set(0,1,0).cross(d);if(_shR.lengthSq()<1e-6)_shR.set(1,0,0);_shR.normalize();_shV.crossVectors(d,_shR);   // 2026-12-22: 그림자 범위를 그림자 픽셀 격자에 맞춰 옮김 — 걸을 때마다 그림자 테두리가 지직거리던 것
+    _shP.copy(_shR).multiplyScalar(Math.round(p.dot(_shR)/ts)*ts).addScaledVector(_shV,Math.round(p.dot(_shV)/ts)*ts).addScaledVector(d,p.dot(d));sun.target.position.copy(_shP);sun.position.copy(_shP).addScaledVector(d,220);sun.target.updateMatrixWorld();}
   if(window.towerBeacon)towerBeacon.rotation.y+=dt*2.4;if(window.radarHead)radarHead.rotation.y+=dt*1.3;alsTick(now);
   statusM.emissiveIntensity=door!==doorT?(Math.floor(now/260)%2?3.5:.3):(door>0?2:.4);
   updateDust(dt,now);
   if(runShow!==runShown){runShown=runShow;$('runInd').classList.toggle('on',runShow&&TOUCH);}
   tbUpdate();updateAlert(Math.min(raw,.1),now);updShelters(Math.min(raw,.1));updC17(Math.min(raw,.1));updateScramble(dt);
   atcTick(now);cmdTick(now);ordTick(now);hqBoardTick(now);evTick(dt);warTick(dt);if(st.playing)todTick(dt);wxTick(dt,inNow);campTick(dt);dirTick(dt);{const fv=68/ZOOM;if(camera.fov!==fv){camera.fov=fv;camera.updateProjectionMatrix();}}
-  updVehicles(dt);updPeople(dt);updProps();updateJetAudio();canTick(Math.min(dt,.1));for(const f of FLAGS){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.5;p.setZ(i,Math.sin(x*2.2-now*.004)*.18*x/3);}p.needsUpdate=true;}
+  updVehicles(dt);updPeople(dt);updProps();updateJetAudio();canTick(Math.min(dt,.1));abU.value+=Math.min(dt,.1);for(const f of FLAGS){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.5;p.setZ(i,Math.sin(x*2.2-now*.004)*.18*x/3);}p.needsUpdate=true;}
   {const near=updTraffic(dt);if(jetG&&ac)jetG.gain.setTargetAtTime(Math.min(.5,60/(near+40)),ac.currentTime,.3);}
   parkCull(now);mrgTick(now);let cam=camera;
   if(mapOpen){const a=innerWidth/innerHeight;Object.assign(mapCam,{left:-MV.h*a,right:MV.h*a,top:MV.h,bottom:-MV.h});mapCam.position.set(MV.cx,3000,MV.cz);mapCam.up.set(0,0,-1);mapCam.lookAt(MV.cx,0,MV.cz);mapCam.updateProjectionMatrix();

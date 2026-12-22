@@ -1,6 +1,11 @@
 /* ---------- 렉 · 발열 줄이기: 움직이지 않는 물체를 한 덩어리로 합치기 (2026-12-09) ---------- */
 // 기지에는 물체가 1만 6천 개가 넘어 매 프레임 그리기 명령이 수천 번 나감 → 같은 재질·같은 구역의 고정 물체를 합쳐 수백 번으로 줄임.
 // 합친 뒤에도 원래 물체는 그대로 두고(보이지만 않게), 나중에 움직이거나 숨겨지거나 재질이 바뀌면 그 물체만 바로 원래대로 되돌림.
+// 2026-12-22: 행렬 계산 줄이기 — 위치 · 회전 · 크기 · 부모가 그대로인 물체는 매 프레임 행렬을 다시 만들지 않음 (고정 물체 3만여 개가 매 프레임 7~8ms 쓰던 것)
+(function(){const P=THREE.Object3D.prototype;P.updateMatrix=function(){const p=this.position,q=this.quaternion,s=this.scale;let c=this._mc;
+  if(c&&this._mp===this.parent&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return;
+  if(!c)c=this._mc=new Float64Array(10);c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q._x;c[4]=q._y;c[5]=q._z;c[6]=q._w;c[7]=s.x;c[8]=s.y;c[9]=s.z;this._mp=this.parent;
+  this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true;};})();
 const MRG={recs:[],i:0,runs:0,at:0,meshes:[]};
 const MRG_L=31,MRG_CELL=400;   // 2026-12-13: 200→400m 구역 (그리기 명령 줄이기)
 // 2026-12-13: 색 · 거칠기 · 텍스처가 모두 같은 재질은 따로 만들어졌어도 같은 것으로 보고 합침 (빛나는 재질은 밤에 따로 바뀌므로 제외)
@@ -35,7 +40,14 @@ function mergeStatic(){const t0=performance.now();lodRoots();scene.updateMatrixW
     if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);
     const k=mrgMK(o.material)+sig+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'@'+Math.floor(v.x/MRG_CELL)+','+Math.floor(v.z/MRG_CELL);
     (G.get(k)||G.set(k,[]).get(k)).push(o);});
-  let n=0,saved=0;
+  let n=0,saved=0;const VC=new Map(),VCM=new Map();   // 2026-12-22: 혼자 남은 단색 물체(색만 다른 것)는 색을 꼭짓점에 칠해 한 덩어리로
+  for(const [k,list] of G){if(list.length>1)continue;const o=list[0],m=o.material;if(!m.isMeshStandardMaterial||m.map||m.normalMap||m.roughnessMap||m.metalnessMap||m.aoMap||m.emissiveMap||m.alphaMap||m.vertexColors||(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0)||m.opacity<1||m.alphaTest||m.polygonOffset||m.wireframe||m.depthWrite===false)continue;
+    const sig=mrgSig(o.geometry);if(sig!=='position3normal3uv2')continue;const v2=k.slice(k.lastIndexOf('@'));const vk=[Math.round(m.roughness*10),Math.round(m.metalness*10),m.side,m.flatShading,m.envMapIntensity,m.fog,m.envMap?m.envMap.uuid:'',o.castShadow?1:0,o.receiveShadow?1:0,v2].join('|');
+    (VC.get(vk)||VC.set(vk,[]).get(vk)).push(o);G.delete(k);}
+  for(const [vk,list] of VC){if(list.length<2)continue;const m0=list[0].material;let mt=VCM.get(vk.slice(0,vk.lastIndexOf('|')));if(!mt){mt=new THREE.MeshStandardMaterial({vertexColors:true,roughness:Math.round(m0.roughness*10)/10,metalness:Math.round(m0.metalness*10)/10,side:m0.side,flatShading:m0.flatShading,envMapIntensity:m0.envMapIntensity,fog:m0.fog});if(m0.envMap)mt.envMap=m0.envMap;VCM.set(vk.slice(0,vk.lastIndexOf('|')),mt);}
+    const {geo,rng}=mrgGeo(list.map(o=>o.geometry),list.map(o=>o.matrixWorld)),C=new Float32Array(geo.attributes.position.count*3);list.forEach((o,i)=>{const c=o.material.color;for(let j=rng[i][0];j<rng[i][0]+rng[i][1];j++){C[j*3]=c.r;C[j*3+1]=c.g;C[j*3+2]=c.b;}});geo.setAttribute('color',new THREE.BufferAttribute(C,3));
+    const me=new THREE.Mesh(geo,mt);list.forEach((o,i)=>{MRG.recs.push({o,me,vs:rng[i][0],vc:rng[i][1],m:o.matrixWorld.elements.slice(),mat:o.material,geo:o.geometry,ver:o.geometry.attributes.position.version,col:o.material.color.getHex()});o.userData._m=1;o.layers.set(MRG_L);});
+    me.castShadow=list[0].castShadow;me.receiveShadow=list[0].receiveShadow;me.matrixAutoUpdate=false;me.userData.mrg=true;scene.add(me);MRG.meshes.push(me);n++;saved+=list.length-1;}
   for(const list of G.values()){if(list.length<2)continue;const {geo,rng}=mrgGeo(list.map(o=>o.geometry),list.map(o=>o.matrixWorld)),me=new THREE.Mesh(geo,list[0].material);
     list.forEach((o,i)=>{MRG.recs.push({o,me,vs:rng[i][0],vc:rng[i][1],m:o.matrixWorld.elements.slice(),mat:o.material,geo:o.geometry,ver:o.geometry.attributes.position.version});o.userData._m=1;o.layers.set(MRG_L);});
     me.castShadow=list[0].castShadow;me.receiveShadow=list[0].receiveShadow;me.matrixAutoUpdate=false;me.userData.mrg=true;scene.add(me);MRG.meshes.push(me);
@@ -46,7 +58,7 @@ function mrgUndo(r){r.dead=true;const p=r.me.geometry.attributes.position,a=p.ar
 function mrgTick(now){if(!ready){MRG.at=now;return;}lodTick(now);lightTick(now);
   if((MRG.runs===0&&now-MRG.at>6000)||(MRG.runs===1&&now-MRG.at>45000)){if(DC)DC.forEach(e=>e.ms.forEach(q=>{if(q.h){q.m.visible=true;q.h=0;}}));if(!MRG.runs)lightInit();mergeStatic();if(DC)DC.forEach(e=>e.ms=e.ms.filter(q=>!q.m.userData._m));}
   const R=MRG.recs,N=R.length;if(!N)return;const K=Math.min(N,2500);
-  for(let k=0;k<K;k++){if(MRG.i>=N)MRG.i=0;const r=R[MRG.i++];if(r.dead)continue;const o=r.o;let bad=o.material!==r.mat||o.geometry!==r.geo||r.geo.attributes.position.version!==r.ver;
+  for(let k=0;k<K;k++){if(MRG.i>=N)MRG.i=0;const r=R[MRG.i++];if(r.dead)continue;const o=r.o;let bad=o.material!==r.mat||o.geometry!==r.geo||r.geo.attributes.position.version!==r.ver||(r.col!==undefined&&r.mat.color.getHex()!==r.col);
     if(!bad){let p=o;for(;p;p=p.parent){if(!p.visible)break;if(p===scene)break;}bad=p!==scene;}
     if(!bad){const e=o.matrixWorld.elements,m=r.m;for(let j=0;j<16;j++)if(Math.abs(e[j]-m[j])>1e-5){bad=true;break;}}
     if(bad)mrgUndo(r);}}

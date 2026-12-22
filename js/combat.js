@@ -196,6 +196,7 @@ const OPDEF=[
 const TARGETS=[];   // 캠페인(campaign.js)이 아직 파괴되지 않은 적 기지로 채움
 const TRN_DESTS=[{x:-38000,z:40000,name:'카스틸 기지'},{x:-6000,z:40000,name:'후방 보급창 (리벤)'},{x:40000,z:30000,name:'베로나 항 기지'}];   // 2026-12-09: 수송 임무는 모두 기지 남쪽(후방)으로
 const OPTYPE={STRIKE:{n:'적 표적 타격',ic:'💥',roles:['STRIKE','ESC','TNK','CAP'],main:'STRIKE',tgt:true},
+  CAS:{n:'근접항공지원 (아군 지상군 지원)',ic:'🪖',roles:['STRIKE','ESC','TNK'],main:'STRIKE',cas:true},
   CAP:{n:'전투초계 (공중 방어)',ic:'🛡',roles:['CAP','CAPR','TNK'],main:'CAP'},
   CAPR:{n:'CAP 공중급유 (초계기 연료 보급)',ic:'⛽',roles:['CAPR','ESC'],main:'CAPR'},
   TRN:{n:'수송 임무',ic:'📦',roles:['TRN','ESC'],main:'TRN',dest:true},
@@ -204,9 +205,9 @@ const OPTYPE={STRIKE:{n:'적 표적 타격',ic:'💥',roles:['STRIKE','ESC','TNK
   TRAIN:{n:'훈련 비행',ic:'🎯',roles:['BOMB','ACM','AAR','TNK'],main:null}};
 const OPCODE=['섬광','철퇴','불벼락','유령','매의 눈','해일','참수','생명선','천둥','독수리','송골매','청룡','백두','한라'];
 WAR.ops=[];WAR.opN=0;
-function opLaunch(){const D=CMD.op,T=OPTYPE[D.type];if(!T||!D.pkg.length)return;if(T.tgt&&D.tgt==null){toast('표적을 고르세요');return;}if(CTRL.crash)return;if(!dirPre(D))return;
+function opLaunch(){const D=CMD.op,T=OPTYPE[D.type];if(!T||!D.pkg.length)return;if(T.tgt&&D.tgt==null){toast('표적을 고르세요');return;}if(T.cas&&!casTgt()){toast('지금은 지상군 근접지원 요청이 없습니다 — 작전사령부 명령을 기다리세요');return;}if(CTRL.crash)return;if(!dirPre(D))return;
   const c=OPCODE[WAR.opN%OPCODE.length],code=WAR.opN>=OPCODE.length?`${c}-${Math.floor(WAR.opN/OPCODE.length)+1}`:c;WAR.opN++;
-  const O={code,type:D.type,n:T.n,tgt:T.tgt?TARGETS[D.tgt]:null,dest:T.dest?TRN_DESTS[D.dest||0]:null,st:'act',T:0,fl:[],res:null,main:null};
+  const O={code,type:D.type,n:T.n,tgt:T.tgt?TARGETS[D.tgt]:T.cas?casTgt():null,dest:T.dest?TRN_DESTS[D.dest||0]:null,st:'act',T:0,fl:[],res:null,main:null};
   radio('비행단장(나)',`작전 '${code}' 개시 — ${T.n}${O.tgt?` · 표적 ${O.tgt.nm}`:''}${O.dest?` · 목적지 ${O.dest.name}`:''}. 전 편대 출격 준비하라.`);
   const byP={};for(const p of D.pkg){const us=p.u.map(i=>UNITS[i]).filter(U=>U&&!uBusy(U));if(!us.length)continue;const F=orderSortie(us,p.m,p.rw,O);if(F){O.fl.push(F);byP['p'+p.id]=F;F.rfK=p.rfT;}}
   // 급유기: 지정한 편대(이번 작전 편성표 · 이미 떠 있는 편대)를 실제 편대에 연결
@@ -216,14 +217,14 @@ function opLaunch(){const D=CMD.op,T=OPTYPE[D.type];if(!T||!D.pkg.length)return;
   O.main=O.fl.find(F=>F.mis===T.main)||O.fl[0];O.fl.forEach(F=>{if(F.mis==='ESC'&&F!==O.main)F.escOf=O.main;});
   WAR.ops.push(O);dirLink(O);D.pkg=[];CMD.sel=[];ordUpd=1;clunk();}
 function opTick(dt){for(const O of WAR.ops){O.T+=dt;if(O.st!=='act')continue;const T=OPTYPE[O.type],mf=O.fl.filter(F=>F.mis===T.main);
-    if(O.type==='STRIKE')mf.forEach(F=>{const L=F.order[0];if(F.st==='msn'&&!F.ingr&&L.K&&Math.hypot(L.K.x-O.tgt.x,L.K.z-O.tgt.z)<16000){F.ingr=1;const es=O.fl.filter(G=>G.mis==='ESC'&&G.st==='msn').length;
+    if(O.type==='STRIKE'||O.type==='CAS')mf.forEach(F=>{const L=F.order[0];if(F.st==='msn'&&!F.ingr&&L.K&&Math.hypot(L.K.x-O.tgt.x,L.K.z-O.tgt.z)<16000){F.ingr=1;const es=O.fl.filter(G=>G.mis==='ESC'&&G.st==='msn').length;
       radio(`${F.cs}1`,es?'표적 지역 진입. 호위기 엄호 하에 공격 개시.':'표적 지역 진입 — 호위기 없음! 적 대공 위협 고조.');dirThreat(F,O,es);}});
-    if(!O.res&&mf.some(F=>(O.type==='STRIKE'&&F.wcall&&F.order.some(J=>J.passes>0))||(O.type==='RECON'&&F.rcDone)||(O.type==='TRN'&&F.trn===2))){O.res='ok';WAR.opOk++;ordUpd=1;
-      radio(O.type==='STRIKE'?`${mf[0].cs}1`:'작전사령부',O.type==='STRIKE'?'표적 명중! 2차 폭발 다수 — 표적 파괴 확인.':O.type==='RECON'?'정찰 영상 분석 완료 — 적 지휘소 · 발사 진지 위치 확정.':`${O.dest.name} 화물 하역 완료. 전방 부대 보급 성공!`);
+    if(!O.res&&mf.some(F=>((O.type==='STRIKE'||O.type==='CAS')&&F.wcall&&F.order.some(J=>J.passes>0))||(O.type==='RECON'&&F.rcDone)||(O.type==='TRN'&&F.trn===2))){O.res='ok';WAR.opOk++;ordUpd=1;
+      radio(O.type==='STRIKE'||O.type==='CAS'?`${mf[0].cs}1`:'작전사령부',O.type==='CAS'?'표적 명중! 적 기갑 대열 격파 — 지상군이 진지를 지켜냈다는 보고.':O.type==='STRIKE'?'표적 명중! 2차 폭발 다수 — 표적 파괴 확인.':O.type==='RECON'?'정찰 영상 분석 완료 — 적 지휘소 · 발사 진지 위치 확정.':`${O.dest.name} 화물 하역 완료. 전방 부대 보급 성공!`);
       setTimeout(()=>radio('작전사령부',`작전 '${O.code}' 목표 달성! 편대 귀환 명령을 내리십시오.`),3500);
       if(O.tgt)campHit(O,mf);
       if(O.tgt)for(let i=0;i<5;i++)setTimeout(()=>airBoom(O.tgt.x+(Math.random()-.5)*400,40+Math.random()*80,O.tgt.z+(Math.random()-.5)*400,2.2),1500+i*900);}
     if(!O.fl.some(F=>FLIGHTS.includes(F)&&F.st!=='park')){O.st='done';O.endT=O.T;ordUpd=1;
-      if(!O.res){if(T.main&&['STRIKE','RECON','TRN'].includes(O.type)){O.res='fail';WAR.opFail++;campOpFail(O);radio('작전사령부',`작전 '${O.code}' — 목표 미달성으로 종료.`);}else{O.res='ok';radio('작전사령부',`작전 '${O.code}' 종료. 전 편대 귀환 완료.`);}}
+      if(!O.res){if(T.main&&['STRIKE','CAS','RECON','TRN'].includes(O.type)){O.res='fail';WAR.opFail++;campOpFail(O);radio('작전사령부',`작전 '${O.code}' — 목표 미달성으로 종료.`);}else{O.res='ok';radio('작전사령부',`작전 '${O.code}' 종료. 전 편대 귀환 완료.`);}}
       else radio('작전사령부',`작전 '${O.code}' 종료 — 전 편대 귀환 완료. 수고했다.`);}}
   WAR.ops=WAR.ops.filter(O=>O.st==='act'||O.T-O.endT<90);}

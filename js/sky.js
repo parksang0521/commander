@@ -157,8 +157,20 @@ function arc(cx,cz,r,t0,t1,alt,v,n=18,a1=alt,v1=v){const o=[];for(let i=1;i<=n;i
 const MOVERS=[];const _v=new THREE.Vector3();
 function pathAt(P,s,o){const L=P[P.length-1][4];s=((s%L)+L)%L;let i=o.i||0;if(P[i][4]>s)i=0;while(i<P.length-2&&P[i+1][4]<s)i++;o.i=i;const a=P[i],b=P[i+1],t=(s-a[4])/Math.max(1e-6,b[4]-a[4]);
   return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t];}
-const abM=new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});abM.color.multiplyScalar(3);
-function addAB(g,pts){const L=[];pts.forEach(([x,y,z])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.42,3.2,14,1,true),abM);c.rotation.x=-PI/2;c.position.set(x,y,z-1.5);c.visible=false;g.add(c);L.push(c);});return L;}
+// 2026-12-22 애프터버너: 노즐 출구에 바로 붙은 층층 불꽃 — 흰 심(충격 다이아몬드 5개) · 푸른빛 → 주황 → 붉게 사라지는 바깥 불꽃 · 노즐 안 빛. 위치는 AB_PTS(기종별 노즐 출구 [x,y,z,반지름,가로배율,세로배율])
+const AB_PTS={f15e:[[.71,2.115,-8.3,.56],[-.71,2.115,-8.3,.56]],f16:[[0,1.92,-5.95,.48]],f22:[[.65,1.81,-7.3,.45,1.05,.5],[-.65,1.81,-7.3,.45,1.05,.5]],f35:[[0,2.22,-6.82,.42]],f18:[[.62,1.94,-9.3,.42],[-.62,1.94,-9.3,.42]]};
+const abU={value:0};
+const abVS='#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}';
+const abHd='#include <logdepthbuf_pars_fragment>\nuniform float uT;varying vec3 vP;varying vec3 vN;varying vec3 vV;';
+const abCore=new THREE.ShaderMaterial({uniforms:{uT:abU},vertexShader:abVS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  fragmentShader:abHd+'void main(){\n#include <logdepthbuf_fragment>\nfloat t=clamp(-vP.z,0.,1.);float f=abs(dot(normalize(vN),normalize(vV)));float soft=smoothstep(.05,.7,f);float d=.5+.5*cos(t*31.4);float dia=pow(d,10.)*(1.-t)*1.8;float fl=.88+.12*sin(uT*41.+t*17.)*sin(uT*23.7+vP.x*5.);vec3 c=mix(vec3(1.,.82,.5),vec3(1.,.42,.08),smoothstep(.0,.6,t));c=mix(c,vec3(1.,.95,.85),dia*.5);float a=(1.-smoothstep(.15,1.,t))*smoothstep(0.,.03,t)*soft*(.36+dia*.9)*fl;gl_FragColor=vec4(c*1.25,a);}'});
+const abOut=new THREE.ShaderMaterial({uniforms:{uT:abU},vertexShader:abVS,transparent:true,depthWrite:false,blending:THREE.NormalBlending,side:THREE.DoubleSide,
+  fragmentShader:abHd+'void main(){\n#include <logdepthbuf_fragment>\nfloat t=clamp(-vP.z,0.,1.);float f=abs(dot(normalize(vN),normalize(vV)));float soft=smoothstep(0.,.85,f);vec3 c=mix(vec3(.3,.42,1.),vec3(1.,.45,.12),smoothstep(.02,.3,t));c=mix(c,vec3(.7,.18,.05),smoothstep(.55,1.,t));float n=.78+.22*sin(uT*31.+t*26.+vP.x*9.)*sin(uT*17.+vP.y*11.-t*8.);float a=pow(1.-t,1.5)*smoothstep(0.,.05,t)*soft*.34*n;gl_FragColor=vec4(c,a);}'});
+const abDisc=new THREE.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+const abGC=(()=>{const g=new THREE.CylinderGeometry(.28,1,1,22,1,true);g.rotateX(-PI/2);g.translate(0,0,-.5);return g;})(),abGO=(()=>{const g=new THREE.CylinderGeometry(.5,1.18,1,22,1,true);g.rotateX(-PI/2);g.translate(0,0,-.5);return g;})(),abGD=new THREE.CircleGeometry(1,24).rotateY(PI);
+function addAB(g,pts){const L=[];pts.forEach(([x,y,z,r=.45,sx=1,sy=1])=>{const G=new THREE.Group();G.position.set(x,y,z);G.visible=false;
+    const c=new THREE.Mesh(abGC,abCore);c.scale.set(r*.82*sx,r*.82*sy,r*6.2);c.renderOrder=3;const o=new THREE.Mesh(abGO,abOut);o.scale.set(r*sx,r*sy,r*13);o.renderOrder=2;const d=new THREE.Mesh(abGD,abDisc);d.scale.set(r*.92*sx,r*.92*sy,1);d.position.z=.06;
+    [c,o,d].forEach(m=>{m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false;G.add(m);});g.add(G);L.push(G);});return L;}
 /* ---------- 랜딩기어(접기·펴기) · 항공등(항법등·비컨·스트로브·착륙등) ----------
    기어는 셰이더로 기어 위치 상자 안을 아래부터 지워 가며 동체 안으로 접혀 들어가게 보인다 */
 const GEARB={kc330:{top:[2.3,3.8,3.8],box:[[-.9,.9,20.4,23.6],[4.2,6.6,-2.8,.8],[-6.6,-4.2,-2.8,.8]]},f15e:{top:[1.2,1.32,1.32],box:[[-.65,.65,2.3,4.4],[.95,2.35,-3.1,-.9],[-2.35,-.95,-3.1,-.9]]},
@@ -186,7 +198,7 @@ const beamT=canvasTex(8,128,(q,w,h)=>{const gr=q.createLinearGradient(0,0,0,h);g
 const BEAMG=new THREE.ConeGeometry(7,120,20,1,true);BEAMG.translate(0,-60,0);
 // 2026-12-10: 등화 위치를 손으로 적은 좌표 대신 실제 기체 표면(가장 가까운 꼭짓점 · 날개 끝은 가장 바깥 꼭짓점)에 붙임 — 기종별 한 번만 계산
 function ltSnap(g,LP,GB){LP.snap=1;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),V=[],Nn=[],mm=new THREE.Matrix4(),nm=new THREE.Matrix3(),v=new THREE.Vector3(),n=new THREE.Vector3(),root=g.children[0]&&g.children[0].children.length?g.children[0]:g;   // 무장 · 연료탱크(떼었다 붙이는 것)는 빼고 기체 본체에만 붙임
-  root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(!mt||mt===abM||(mt.transparent&&mt.opacity<.9)||mt.blending===THREE.AdditiveBlending)return;for(let p=m;p&&p!==g;p=p.parent)if(!p.visible)return;
+  root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(!mt||(mt.transparent&&mt.opacity<.9)||mt.blending===THREE.AdditiveBlending)return;for(let p=m;p&&p!==g;p=p.parent)if(!p.visible)return;
     if(m.userData.wt||m.userData.ext)return;const P=m.geometry.attributes.position,N=m.geometry.attributes.normal;if(!P)return;mm.multiplyMatrices(inv,m.matrixWorld);nm.getNormalMatrix(mm);const st=P.count>80000?2:1;
     for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(mm);V.push(v.x,v.y,v.z);if(N)n.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();else n.set(0,1,0);Nn.push(n.x,n.y,n.z);}});
   if(V.length<30)return;const near=(q,off)=>{let b=0,bd=1e18;for(let i=0;i<V.length;i+=3){const d=(V[i]-q[0])**2+(V[i+1]-q[1])**2+(V[i+2]-q[2])**2;if(d<bd){bd=d;b=i;}}if(bd>36)return q;return [V[b]+Nn[b]*off,V[b+1]+Nn[b+1]*off,V[b+2]+Nn[b+2]*off];};

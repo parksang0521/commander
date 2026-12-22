@@ -12,10 +12,10 @@ function rtbTick(F,dt){const L=F.order[0];F.rtbT+=dt;if(F.hold){if(!CTRL.manual)
       else if(!F.holdCall){F.holdCall=true;radio('관제탑',`${F.cs} 편대, 선행 편대 착륙 중. 기지 서쪽 홀딩, 고도 ${F.stack=FLIGHTS.filter(G=>G.st==='rtb'&&G.L0hold).length,Math.round((1400+F.stack*450+(F.bomber?600:0))*3.281/100)*100}피트 유지.`);}
       if(L.nav!=='circ'){F.L0hold=true;L.nav='circ';L.C={x:-16000,z:RWZ2+2500,r:3200,dir:1,alt:1400+(F.stack||0)*450+(F.bomber?600:0),amp:0,ph:0,v:F.bomber?170:190};}setMs(F,'기지 서쪽 대기 선회 · 진입 허가 대기');}}
   else if(F.appr&&F.order.every(J=>J.kin)){F.nearT=inb&&dI<(F.bomber?4500:3000)?(F.nearT||0)+dt:0;if(inb&&dI<(F.bomber?2500:1100)||F.nearT>15){F.nearT=0;startRet(F);}}}
-function initAlertFlights(){const fab=[[.62,1.9,-9.4],[-.62,1.9,-9.4]];if(!alertJets.length)return;
+function initAlertFlights(){const fab=AB_PTS.f15e;if(!alertJets.length)return;
   [[0,1,'알러트','INT'],[2,3,'썬더','STK']].forEach(([a,b,cs,mis],fi)=>{const jets=[a,b].map(i=>{const g=alertJets[i];const J={g,m:{g,o:{},ab:addAB(g,fab),v:0,path:null},type:'f15e'};J.m.ab.forEach(c=>c.userData.keep=true);equip(g,'f15e');canInit(J,'f15e');
       J.home={ai:i,dep:alertDep(i),arr:{ex:400,tail:[[388,TWZ,0,9],...alertTail(i)]},tow:{c:aw(ALERT_X[i],0),hd:ACR}};return J;});
-    const F={name:fi?'썬더 편대 (ALERT 3·4, 공대지)':'알러트 편대 (ALERT 1·2, 공대공)',cs,type:'F-15K',ac:'f15e',jets,role:fi?'AG':'AA',order:jets.slice(),st:'park',t:30,closed:1,reposed:1,alert:true,mis,clr:{cross:false,toF:false,crossL:false},req:null,tmpP:[],mt:0};
+    const F={name:fi?'썬더 편대 (ALERT 3·4, 공대지)':'알러트 편대 (ALERT 1·2, 공대공)',cs,type:'F-15K',ac:'f15e',jets,role:fi?'AG':'AA',order:jets.slice(),st:'park',t:30,closed:1,reposed:1,alert:true,rwz:RWZ,mis,clr:{cross:false,toF:false,crossL:false},req:null,tmpP:[],mt:0};
     jets.forEach((J,i)=>{J.F=F;J.cs=cs+(i+1);J.k=i;J.trail=[];J.sp=J.home;});FLIGHTS.push(F);
     F.pilots=[a,b].map((i,k)=>{const lx=ALERT_X[i],sx=lx<0?-1:1,rx=sx*(2+k*1.6),start=aw(rx,-6.5-k*.6);const P=mkPerson(start[0],start[1],ACR+PI,{uni:pM.flight,gsuit:true,bare:true});
       const door=Math.abs(lx)>30?[[sx*9,-5.8],[sx*12,-5.8],[sx*33,-5.8],[sx*37,-5.8]]:[[sx*9,-5.8],[sx*12,-5.8]];

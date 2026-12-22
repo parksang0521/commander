@@ -72,7 +72,7 @@ $('atc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   RADAR.strip=0;tone(900,900,.05,'square',.04);});
 $('crashOk').addEventListener('click',resolveCrash);
 let uiOpen=false,acT=null,cmdLast='',sitLast='',cmdT=0;
-function uiMode(on){uiOpen=on;if(on){if(document.pointerLockElement)document.exitPointerLock();}else if(!TOUCH&&st.playing&&!towerMode&&!mapOpen)lock();}
+function uiMode(on){uiOpen=on;if(on){if(document.pointerLockElement)document.exitPointerLock();}else if(!TOUCH&&st.playing&&!towerMode&&!mapOpen&&!freeCur)lock();}
 function toggleCmd(){const h=$('cmd').hidden;$('cmd').hidden=!h;if(h){$('setp').hidden=true;$('bSet').classList.remove('on');$('sit').hidden=true;$('bSit').classList.remove('on');}$('acp').hidden=true;$('bOps').classList.toggle('on',h);uiMode(h);cmdLast='';cmdTick(performance.now(),true);}
 /* ---------- 사령관 지휘소: 격납고 선택 → 편대 편성 → 임무 → 출격 / 귀환 명령 ---------- */
 const CMD={sel:[],mis:null,rw:'L',op:{type:null,tgt:null,dest:0,pkg:[]},chg:null,rfT:[]};let FIDN=0,PKN=0;

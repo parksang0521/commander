@@ -125,7 +125,7 @@ const saRun=(f22,k,hx,hz)=>f22?(k?[[-1484,652],[-1490,648],[-1490,642],[-1476,64
 function initAlert2(mk){if(!mk)return;
   [[SA_F22,'f22','스톰','INT','F-22','남쪽 알러트 — 스톰 편대 (F-22 ×2, 공대공)',PI/2],[SA_F35,'f35','번개','STK','F-35','남쪽 알러트 — 번개 편대 (F-35 ×4)',PI]].forEach(([X,ty,cs,mis,tn,name,hd])=>{const f22=ty==='f22';
     const jets=X.map(([hx,hz],k)=>{const J=mk(ty);J.type=ty;setLoadout(J.g,ty,'AA');if(ty==='f35')insPut(J.g.children[0],'f35','roklow');J.m.ab.forEach(c=>c.userData.keep=true);regFlightJet(J,ty);J.home={bh:X[k].H,dep:saDep(hx,hz,f22),arr:{side:'S',lcS:true,tail:saTail(hx,hz,f22)},tow:{c:[hx,hz],hd}};parkPose(J,J.home);return J;});
-    const F={name,cs,type:tn,ac:ty,jets,role:f22?'AA':'ALL',order:jets.slice(),st:'park',t:30,closed:1,reposed:1,alert:true,mis,clr:{cross:false,toF:false,crossL:false},req:null,tmpP:[],mt:0};
+    const F={name,cs,type:tn,ac:ty,jets,role:f22?'AA':'ALL',order:jets.slice(),st:'park',t:30,closed:1,reposed:1,alert:true,rwz:RWZ2,mis,clr:{cross:false,toF:false,crossL:false},req:null,tmpP:[],mt:0};
     jets.forEach((J,i)=>{J.F=F;J.cs=cs+(i+1);J.k=i;J.trail=[];J.sp=J.home;});FLIGHTS.push(F);
     F.pilots=X.map(([hx,hz],k)=>{const t=f22?.14+k*.05:.7+k*.05,sx=-1484+92*t,sz=652+55*t,P=mkPerson(sx,sz,PI*.6,{uni:pM.flight,gsuit:true,bare:true}),q=(dx,dz)=>saW(hx,hz,hd,dx,dz);
       P.lad=q(2.4,-3.4);P.runW=[[sx,sz,0,5.2],...saRun(f22,k,hx,hz).map(([x,z])=>[x,z,0,5.2]),[...q(3,-6),0,4.5],[...P.lad,0,2]];P.climbW=[[...P.lad,0,.7],[...q(1.6,-3.9),1.6,.7],[...q(.6,-4.6),2.6,.7]];P.home=[sx,sz];return P;});

@@ -49,6 +49,7 @@ const FLEET_COLL={"f16":[[0,1,-2,-1,0.0],[-1,0,-2,-1,0.0],[-1,0,2,3,1.06],[-1,0,
 addCells(F15E_COLL,0,0,0);
 const glow=(c,k)=>{const m=new THREE.MeshBasicMaterial({color:c});m.color.multiplyScalar(k);m.userData.base=k;m.userData.col=new THREE.Color(c);return m;};
 const bl=glow(0x3d6dff,4),wl=glow(0xfff1c8,4),gl=glow(0x37ff6a,4),rl=glow(0xff3b2c,4),glowN=bl;
+const lampFar=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_INSTANCING\n{vec4 io=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);transformed*=clamp(length(io.xyz)*.016,1.,40.);}\n#endif");};return m;};[bl,wl,gl,rl].forEach(lampFar);   // 2026-12-22: 바닥 등화가 멀어지면 1픽셀보다 작아져 움직일 때 파랗게 지직거림 → 거리만큼 키워 화면에서 일정한 점으로
 const lampGeo=new THREE.CylinderGeometry(.09,.12,.35,8);
 // 등화 보강용: 노란 등 · 경계등(교대 깜빡임) · 바닥 매립등 · 빛 번짐(밤에만, 멀리서도 점으로 보이게)
 const yl=glow(0xffb52e,4),wigA=glow(0xffb020,5),wigB=glow(0xffb020,5),HALOS=[],PAPI=[],REIL=[];

@@ -30,7 +30,7 @@ function taurusMesh(){if(TAURUS)return TAURUS.clone(true);const G=new THREE.Grou
 function addTaurus(g,pylonRef){const c=storeC(pylonRef),bb=new THREE.Box3().setFromObject(STORE[pylonRef]),m=taurusMesh();m.position.set(c.x,bb.max.y-.34,c.z+.15);m.userData.wt='TAURUS';g.add(m);snug(g,m,'taurus|'+pylonRef);}
 // 무장을 파일런·CFT 랙에 밀착: 무장 윗면에서 위로 광선을 쏴 기체(파일런)까지 남은 틈만큼 올림 (기종·위치별로 한 번 계산해 재사용)
 const SNUG={},_rc=new THREE.Raycaster(),_up=new THREE.Vector3(0,1,0);
-function snug(g,m,key){if(SNUG[key]!==undefined){m.position.y+=SNUG[key];return;}
+function snug(g,m,key){if(/\|aim(9|120)-/.test(key))return;if(SNUG[key]!==undefined){m.position.y+=SNUG[key];return;}
   if(/^f15e\|aim(9|120)-/.test(key)){const b=new THREE.Box3().setFromObject(m),cy=(b.min.y+b.max.y)/2-g.position.y;SNUG[key]=2.24-cy;m.position.y+=SNUG[key];return;}   // 2026-12-08: F-15 날개 파일런 레일 미사일은 파일런 옆 레일 높이(중심 2.24m)로 — 날개 밑면에 붙여 너무 높았음
   const air=g.children[0];g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m),L=bb.max.z-bb.min.z,Wd=bb.max.x-bb.min.x,ws=new THREE.Vector3(),dn=new THREE.Vector3(0,-1,0);
   const sides=[];air.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{sides.push([mt,mt.side]);mt.side=THREE.DoubleSide;});});
@@ -77,7 +77,7 @@ function setLoadout0(g,type,key){for(let i=g.children.length-1;i>0;i--){const c=
   if(type==='f15e'){const cft=['gbu12-lc1','gbu12-lc3','gbu12-rc1','gbu12-rc3'],add=n=>{if(STORE[n]){const q=STORE[n].clone(true);q.visible=true;q.userData.wt=n;q.traverse(m=>{if(m.isMesh)m.castShadow=true;});g.add(q);snug(g,q,'f15e|'+n);}};
     if(key==='AA'){['tank-l','tank-r','aim9-l1','aim120-l2','aim120-r1','aim9-r2'].forEach(add);
       // CFT 앞쪽 두 발을 먼저 붙이고, 뒤쪽 두 발은 앞쪽과 같은 높이로 맞춤 (뒤쪽은 CFT 꼬리 곡면 때문에 동체 속으로 파고들던 문제)
-      ['gbu12-lc1','gbu12-rc1'].forEach(n=>addStore(g,'AIM120',n,.05));}   // CAP: AIM-120 4발(레일 2 + CFT 2) · AIM-9 2발 · 날개 연료탱크 2개
+      ['gbu12-lc1','gbu12-rc1'].forEach(n=>addStore(g,'AIM120',n,.05));const fr=g.children.filter(c=>c.userData.wt==='AIM120');['gbu12-lc3','gbu12-rc3'].forEach((n,i)=>{const k=g.children.length;addStore(g,'AIM120',n,.05);const q=g.children[k];if(q&&fr[i])q.position.y=fr[i].position.y;});}   // CAP · 호위: AIM-120 6발(날개 레일 2 + CFT 앞뒤 4) · AIM-9 2발 · 날개 연료탱크 2개
     else if(key==='AG'){['aim9-l1','aim120-l2','aim120-r1','aim9-r2'].forEach(add);cft.forEach(n=>addStore(g,'GBU31',n,-.09));addSmallTank(g);['tank-l','tank-r'].forEach(n=>addTaurus(g,n));}
     else if(key==='TR'){['tank-l','tank-r','aim9-l1','aim9-r2'].forEach(add);}
     else if(key==='CAS'){['tank-c','aim9-l1','aim9-r2','gbu12-lc1','gbu12-lc2','gbu12-lc3','gbu12-rc1','gbu12-rc2','gbu12-rc3'].forEach(add);}}
@@ -188,11 +188,11 @@ function centerOf(o){ return new THREE.Box3().setFromObject(o).getCenter(new THR
 
 /* 2026-12-10 F-15K 실물 사진 반영: ① 흡입구 앞부분(가변 램프)을 시동 건 상태처럼 아래로 약 10° 꺾음 — 흡입구 바깥 · 안쪽 면 꼭짓점을 아래 뒤쪽 경첩축 중심으로 돌림
    ② F110 엔진 노즐(외부 꽃잎 판 · 이음선 · 그을린 안쪽 · 터빈 뒤쪽)을 새로 씌움 ③ 엔진 덮개(티타늄 판)를 어둡게 ④ 도장은 사진처럼 짙은 회색 */
-function f15kMod(top){const a=.17,yH=1.55,zH=1.35,ca=Math.cos(a),sa=Math.sin(a),skip=/^(airframe_(20|22|23|9\d)|lod_(16|17|2[45]))$/,done=new Set();
+function f15kMod(top){const a=.19,yH=1.55,zH=2.9,ca=Math.cos(a),sa=Math.sin(a),skip=/^(airframe_(20|22|23|9\d)|lod_(16|17|2[45]))$/,done=new Set();
   top.traverse(o=>{if(!o.isMesh||!/^(airframe|lod)_\d+$/.test(o.name)||skip.test(o.name))return;const G=o.geometry;if(done.has(G))return;done.add(G);
     const P=G.attributes.position,N=G.attributes.normal;let ch=0;
     for(let i=0;i<P.count;i++){const ax=Math.abs(P.getX(i)),y=P.getY(i),z=P.getZ(i);if(ax<.74||ax>2.3||y>3.12||y<1.2||z<=zH)continue;
-      const u=Math.min(1,(z-zH)/.6),w=u*u*(3-2*u),c=Math.cos(a*w),s=Math.sin(a*w),dy=y-yH,dz=z-zH;P.setY(i,yH+dy*c-dz*s);P.setZ(i,zH+dy*s+dz*c);
+      const c=Math.cos(a),s=Math.sin(a),dy=y-yH,dz=z-zH;P.setY(i,yH+dy*c-dz*s);P.setZ(i,zH+dy*s+dz*c);if(ax<1.3)P.setX(i,P.getX(i)+Math.sign(P.getX(i))*.06*Math.min(1,(1.3-ax)/.4));
       if(N){const ny=N.getY(i),nz=N.getZ(i);N.setY(i,ny*c-nz*s);N.setZ(i,ny*s+nz*c);}ch++;}
     if(/^(airframe_17|lod_12)$/.test(o.name))for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(z>-7.0)continue;const cx=Math.sign(x)*.71,dx=x-cx,dy=y-2.115,d=Math.hypot(dx,dy);if(d>.98)continue;const u=Math.min(1,(-7.0-z)/.15),k=1-.36*u;P.setX(i,cx+dx*k);P.setY(i,2.115+dy*k);ch++;}   // 옛 엔진 덮개 끝을 새 노즐 안으로 오므림
     if(ch){P.needsUpdate=true;if(N)N.needsUpdate=true;G.computeBoundingBox();G.computeBoundingSphere();}});
@@ -203,28 +203,38 @@ function f15kMod(top){const a=.17,yH=1.55,zH=1.35,ca=Math.cos(a),sa=Math.sin(a),
     lv.image=cv;lv.needsUpdate=true;
     let nm=null;top.traverse(o=>{if(!nm&&o.name==="airframe_3"&&o.material&&o.material.normalMap)nm=o.material.normalMap;});const ni=nm&&nm.image;if(ni&&ni.width===W){const c2=document.createElement("canvas");c2.width=W;c2.height=H;const g2=c2.getContext("2d");g2.drawImage(ni,0,0);const x0=Math.round(.7*W),y0=Math.round(.15*H),w=W-x0,h=Math.round(.35*H),D=g2.getImageData(x0,y0,w,h),q=D.data,C=g.getImageData(x0,y0,w,h).data;for(let i=0;i<q.length;i+=4){if(C[i]+C[i+1]+C[i+2]>600)continue;q[i]=128;q[i+1]=128;q[i+2]=255;}g2.putImageData(D,x0,y0);nm.image=c2;nm.needsUpdate=true;}}}   // 노멀 맵에 새겨진 꼬리 글자(BT 80-007)도 꼬리날개 부분만 평평하게
   const AF=top.getObjectByName('airframe');if(!AF)return;
-  const shM=new THREE.MeshStandardMaterial({color:0x0d0e10,roughness:.6,metalness:.25,envMapIntensity:.35}),sm=new THREE.MeshStandardMaterial({color:0x0a0b0c,roughness:.6,metalness:.3}),
-    inM=new THREE.MeshStandardMaterial({color:0x0b0907,roughness:.95,metalness:0,envMapIntensity:.15,side:THREE.BackSide}),bkM=new THREE.MeshStandardMaterial({color:0x0a0a0b,roughness:.9}),tbM=new THREE.MeshStandardMaterial({color:0x16140f,roughness:.7,metalness:.2,envMapIntensity:.3}),
-    lipM=new THREE.MeshStandardMaterial({color:0x2a2018,roughness:.5,metalness:.3,envMapIntensity:.4});
-  const pr=[[.672,-7.02],[.675,-7.3],[.655,-7.62],[.628,-7.95],[.605,-8.3]],shG=new THREE.LatheGeometry(pr.map(([r,z])=>new THREE.Vector2(r,z)),36);shG.rotateX(PI/2);
-  const inG=new THREE.CylinderGeometry(.585,.56,1.0,32,1,true);inG.rotateX(PI/2);const lip=new THREE.TorusGeometry(.595,.014,6,36);
+  const col=new THREE.Color(),lerp3=(t,a,b,c,m)=>{t=Math.max(0,Math.min(1,t));return t<m?col.set(a).lerp(new THREE.Color(b),t/m):col.set(b).lerp(new THREE.Color(c),(t-m)/(1-m));};
+  const vc=(g,f)=>{const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){f(p.getX(i),p.getY(i),p.getZ(i));c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;};
+  const cyl=(rf,ra,zf,za,seg,t0,tl)=>{const g=new THREE.CylinderGeometry(rf,ra,zf-za,seg,2,true,t0,tl);g.rotateX(PI/2);g.translate(0,0,(zf+za)/2);if(g.index)return g.toNonIndexed();return g;};
+  const ni=g=>g.index?g.toNonIndexed():g,I4=new THREE.Matrix4(),mg=L=>mrgGeo(L.map(ni),L.map(()=>I4)).geo;
+  const Z0=-7.2,ZE=-8.34,NF=15,ext=[],inn=[],deep=[];
+  {const r=new THREE.LatheGeometry([[.668,-6.96],[.688,-7.0],[.69,-7.18],[.672,-7.22]].map(([r,z])=>new THREE.Vector2(r,z)),40);r.rotateX(PI/2);ext.push(vc(r,()=>col.set(0x202124)));}   // 작동기 덮개 링
+  for(let k=0;k<NF;k++){const a0=k*PI*2/NF,w=PI*2/NF;
+    ext.push(vc(cyl(.667,.598,Z0,ZE,3,a0+w*.13,w*.74),(x,y,z)=>lerp3((Z0-z)/(Z0-ZE),0x2a2b2e,0x332a22,0x1f2232,.55)));   // 플랩: 앞은 건메탈 → 뒤로 갈수록 갈색 · 푸른 열변색
+    ext.push(vc(cyl(.661,.592,Z0,ZE+.09,2,a0-w*.2,w*.4),(x,y,z)=>lerp3((Z0-z)/(Z0-ZE),0x1c1d20,0x241d18,0x171923,.55)));}   // 씰: 조금 안쪽 · 짧게 → 끝이 톱니
+  inn.push(vc(cyl(.555,.588,-7.62,ZE+.02,30),(x,y,z)=>lerp3((-7.62-z)/(-7.62-ZE),0x5c564d,0x3a352f,0x110f0d,.6)));   // 안쪽 확산부(밝은 세라믹 → 출구 그을음)
+  inn.push(vc(cyl(.62,.555,-7.25,-7.62,30),(x,y,z)=>col.set(0x403a33)));   // 수렴부(목)
+  deep.push(vc(cyl(.62,.62,-6.4,-7.25,30),(x,y,z)=>col.set(0x2a2622)));   // 애프터버너 라이너
+  for(const [r,z] of[[.42,-6.82],[.24,-6.74]]){const t=new THREE.TorusGeometry(r,.03,5,30);t.translate(0,0,z);deep.push(vc(t,()=>col.set(0x3b352e)));}   // 화염 유지기 링(V자 홈)
+  for(let k=0;k<12;k++){const b=new THREE.BoxGeometry(.035,.4,.06);b.translate(0,.4,0);b.rotateZ(k*PI/6);b.translate(0,0,-6.78);deep.push(vc(b,()=>col.set(0x3b352e)));}
+  {const c=new THREE.ConeGeometry(.2,.55,20,1,true);c.rotateX(-PI/2);c.translate(0,0,-6.5);deep.push(vc(c,()=>col.set(0x16130f)));const d=new THREE.CircleGeometry(.62,30);d.translate(0,0,-6.42);deep.push(vc(d,()=>col.set(0x0c0a09)));}
+  const gE=mg(ext),gI=mg(inn),gD=mg(deep);
+  const mE=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35,envMapIntensity:.5,side:THREE.DoubleSide}),mI=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05,envMapIntensity:.25,side:THREE.BackSide}),mD=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:.1,envMapIntensity:.2,side:THREE.DoubleSide});
   for(const sd of[-1,1]){const N=new THREE.Group();N.name='f110_'+(sd<0?'r':'l');N.position.set(sd*.71,2.115,0);AF.add(N);
-    N.add(new THREE.Mesh(shG,shM));
-    for(let k=0;k<16;k++){const h=new THREE.Group();h.rotation.z=k*PI/8;N.add(h);const sb=new THREE.Mesh(new THREE.BoxGeometry(.018,.012,1.0),sm);sb.position.set(0,.645,-7.8);sb.rotation.x=-.06;h.add(sb);}
-    for(const z of[-7.12,-7.45]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,36,1,true),sm);r.rotation.x=PI/2;r.position.z=z;N.add(r);}
-    const iw=new THREE.Mesh(inG,inM);iw.position.z=-7.8;N.add(iw);const lp=new THREE.Mesh(lip,lipM);lp.position.z=-8.3;N.add(lp);
-    const bk=new THREE.Mesh(new THREE.CircleGeometry(.58,32),bkM);bk.rotation.y=PI;bk.position.z=-7.32;N.add(bk);
-    const tc=new THREE.Mesh(new THREE.ConeGeometry(.2,.45,20),tbM);tc.rotation.x=-PI/2;tc.position.z=-7.5;N.add(tc);
-    for(let k=0;k<10;k++){const v=new THREE.Mesh(new THREE.BoxGeometry(.03,.34,.12),tbM);const t=k*PI/5;v.position.set(Math.sin(t)*.36,Math.cos(t)*.36,-7.36);v.rotation.z=-t;N.add(v);}
-    N.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;}});}
+    for(const [g,m] of[[gE,mE],[gI,mI],[gD,mD]]){const q=new THREE.Mesh(g,m);q.castShadow=true;q.receiveShadow=true;N.add(q);}}
 }
+// 2026-12-22: F-15 날개 파일런 미사일을 레일에 정확히 — 파일런 중심 x ±3.28, 안쪽 레일 면 ±2.99 · 바깥 ±3.61, 레일 높이 2.30~2.45 (모델에서 잼). 미사일 중심을 레일 옆에 맞춤 (1=바깥 · 2=안쪽, 오른쪽은 r1=안쪽 · r2=바깥)
+const AIM_C={'aim9-l1':[3.69,2.36,-1.05],'aim120-l1':[3.72,2.36,-.95],'aim9-l2':[2.91,2.36,-1.05],'aim120-l2':[2.88,2.36,-.95],'aim120-r1':[-2.88,2.36,-.95],'aim9-r1':[-2.91,2.36,-1.05],'aim9-r2':[-3.69,2.36,-1.05],'aim120-r2':[-3.72,2.36,-.95]};
+function aimFix(top){top.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(top.matrixWorld).invert(),v=new THREE.Vector3(),m=new THREE.Matrix4();
+  for(const n in AIM_C){const S=STORE[n]||top.getObjectByName(n);if(!S)continue;const b=new THREE.Box3();S.updateMatrixWorld(true);S.traverse(o=>{if(!o.isMesh)return;m.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(m));});
+    if(b.isEmpty())continue;const c=b.getCenter(new THREE.Vector3()),T=AIM_C[n];S.position.x+=T[0]-c.x;S.position.y+=T[1]-c.y;S.position.z+=T[2]-c.z;}}
 function onModel(gltf){
   const root=gltf.scene; jetRoot=root; scene.add(root); root.updateMatrixWorld(true);
   root.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; const m=o.material;
     if(m){ m.envMapIntensity=.8; if(/LiveryMetal/.test(m.name)){m.color.setScalar(.5);m.envMapIntensity=.8;}else if(/Livery/.test(m.name)){m.color.setScalar(1.0);m.envMapIntensity=1.15;}   // 2026-12-10: 사진 속 F-15K처럼 짙은 회색, 엔진 덮개(티타늄)는 더 어둡게   // F-15K 도장 텍스처가 너무 어두워 그늘진 면이 시커멓게 보였음 → 실제 건쉽 그레이 톤으로 밝힘
       if(m.map) m.map.anisotropy=renderer.capabilities.getMaxAnisotropy();
       if(m.transparent){ m.depthWrite=false; o.castShadow=false; glassUp(m,false); } m.needsUpdate=true; } } });
-  const top=root.getObjectByName('F-15E')||root;try{f15kMod(top);}catch(e){console.warn(e);}
+  const top=root.getObjectByName('F-15E')||root;try{f15kMod(top);}catch(e){console.warn(e);}try{aimFix(top);}catch(e){console.warn(e);}
   [...top.children].forEach(n=>{ if(n.name==='lod'){ lodTpl=n; n.visible=false; } else if(n.name!=='airframe'){ STORE[n.name]=n; n.visible=false; } });
   jetOK=true;maybeReady();
 }

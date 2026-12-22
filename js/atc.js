@@ -6,7 +6,9 @@ function rwyClearLand(J){const z=J.rwz||RWZ2;for(const Q of ACT){if(Q.J===J||!on
 // 그 활주로에 내려오는 기체(베이스 이후) 또는 착륙 후 아직 활주로 위
 function arrShort(z){if(z==null)return false;for(const Q of ACT){const J=Q.J;if(!J.R||!J.m||J.kin||(J.rwz||RWZ2)!==z)continue;if(!J.landed&&J.s>=J.m.path.ws[J.R.iBase])return true;if(J.landed&&onRwy(Q,z))return true;}return false;}
 const depRollZ=(z,F)=>FLIGHTS.some(G=>G!==F&&G.st==='dep'&&G.order.some(J=>J.rwz===z&&!J.air&&!J.kin&&J.s>J.sTo+3&&J.v<55&&J.waitG!=='go'));
-const scrPending=F=>FLIGHTS.some(G=>G!==F&&G.alert&&(G.st==='scr'||(G.st==='dep'&&G.order.some(J=>!J.air&&!J.kin))));
+// 2026-12-22: 다른 활주로를 쓰는 알러트는 기다리지 않음 — z를 주면 그 활주로를 쓰는(또는 아직 활주로가 정해지지 않은) 알러트만 셈
+const scrRwz=G=>{if(G.st==='dep'){const J=G.order[0];if(J&&J.rwz!=null)return J.rwz;}return G.rwz!=null?G.rwz:null;};
+const scrPending=(F,z)=>FLIGHTS.some(G=>G!==F&&G.alert&&(G.st==='scr'||(G.st==='dep'&&G.order.some(J=>!J.air&&!J.kin)))&&(z==null||scrRwz(G)==null||scrRwz(G)===z));
 const rwyBlocked=z=>ACT.some(Q=>onRwy(Q,z)&&Q.v<3&&!Q.J.R);   // 정렬해 서 있는 출발기(이륙 명령 대기 등)
 // ---- 허가
 function clrCrossX(F,id,auto){if(F.clr[id])return;F.clr[id]=true;radio(auto?'관제탑':ME,`${F.cs}${F.bomber?'1':' 편대'}, 활주로 ${id==='crossL'?'13L':id==='crossB'?'13R · 13L':'13R'} 횡단 승인.`);}
@@ -160,7 +162,7 @@ function autoDep(F){const c=F.clr,ord=F.order;
   if(!c.cross&&X&&crossFree(X.rwx,F,-1388)&&!arrShort(X.rwx)&&!depRollZ(X.rwx,F))clrCross(F,true);
   const T=ord.find(J=>!J.air&&!J.kin&&J.s>=J.sTo-(F.alert?260:45)&&(F.alert||(J.lcDone&&F.lcGo)||J.sLC<0));
   if(!c.toF&&T&&F.alert){scrGA(T.rwz,F);if(rwyFreeA(T.rwz,F))clrTakeoff(F,true);return;}   // 2026-12-09: 비상출격이 최우선 — 내려오는 기체는 복행시키고, 활주로 먼 끝(이륙 지점 너머)에 있는 기체는 기다리지 않음
-  if(!c.toF&&T&&rwyFree(T.rwz,F)&&!depRollZ(T.rwz,F)&&!arrShort(T.rwz)&&(F.alert||T.rwz!==RWZ||!scrPending(F)))clrTakeoff(F,true);}
+  if(!c.toF&&T&&rwyFree(T.rwz,F)&&!depRollZ(T.rwz,F)&&!arrShort(T.rwz)&&(F.alert||!scrPending(F,T.rwz)))clrTakeoff(F,true);}
 // 같은 편대에서 지금 활주로에 들어가 이륙 활주 중인 기체가 있으면 다음 기체는 정지선에서 기다림 (한 대씩)
 // 편대 안 이륙 간격: 앞 기체가 활주를 시작(애프터버너 점화)하면 바로 다음 기체가 활주로에 들어섬 (폭격기는 기존대로 길게)
 const flightRolling=(F,J)=>F.order.some(q=>q!==J&&!q.air&&!q.kin&&q.s>q.sTo+1&&q.s<q.sLU+(F.bomber?320:4));
@@ -223,7 +225,7 @@ function airStep(J,dt){const K=J.K;let [tx,tz,ty,tv]=navT(J);const bmax=J.nav===
   const tb=Math.max(-bmax,Math.min(bmax,Math.atan(-K.rate*K.v/9.8)));K.bank+=(tb-K.bank)*Math.min(1,dt*2.5);
   const g=J.g;g.position.set(K.x,K.y,K.z);g.rotation.order='YXZ';g.rotation.set(-Math.atan2(K.vy,K.v),K.hd,K.bank);
   J.v=K.v;const m=J.m;m.hdg=K.hd;m.bank=K.bank;m.v=K.v;m.alt=K.y;
-  m.abT=(tv-K.v>35||K.vy>55)?1.2:Math.max(0,(m.abT||0)-dt);m.ab.forEach(c=>{c.visible=m.abT>0;c.scale.setScalar(.8+Math.random()*.4);});
+  m.abT=(tv-K.v>35||K.vy>55)?1.2:Math.max(0,(m.abT||0)-dt);m.ab.forEach(c=>{c.visible=m.abT>0;c.scale.set(1,1,.93+Math.random()*.14);});
   return Math.hypot(K.x-camera.position.x,K.z-camera.position.z,K.y-camera.position.y);}
 
 /* ---------- 임무: 전투초계 · 공대공 훈련(BFM) · 폭격 훈련 · 비상출격 ---------- */
