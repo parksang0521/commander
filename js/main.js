@@ -77,7 +77,7 @@ function blocked(x,z0){const wx=x,wz=z0;if(ROT07)[x,z0]=to07(x,z0);const z=z0;
   if(!inBase(wx,wz))return true;
   if(alertBlocked(x,z))return true;
   for(const v of VEH){const p=v.g.position,c=Math.cos(v.hdg),sn=Math.sin(v.hdg),dx=x-p.x,dz=z-p.z;if(Math.abs(dx*c-dz*sn)<v.w/2+.3&&Math.abs(dx*sn+dz*c)<v.len/2+.3)return true;}
-  for(const q of PPL){const p=q.g.position;if((x-p.x)**2+(z-p.z)**2<.3)return true;}
+  for(const q of PPL){if(q===AV.P)continue;const p=q.g.position;if((x-p.x)**2+(z-p.z)**2<.3)return true;}
   for(const S of SHELTERS){const [lx,lz]=shL(S,x,z0),ax=Math.abs(lx);if(ax>28.4||lz<-HZ-2.2||lz>23.4)continue;const dd=S.own?door:S.d;
     if(lz>=FZ+FT-.3){if(lz<DZ+.9){{const lw=S.lw||LEAF;if(ax>lw*dd-.45&&ax<lw*dd+lw+.45)return true;}if(ax>27.2&&ax<28)return true;}continue;}
     if(lz>=FZ-.3){if(ax>HX-.45&&ax<OUTR+.4)return true;continue;}
