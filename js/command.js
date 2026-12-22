@@ -94,13 +94,14 @@ function cmdHTML(){const sel=CMD.sel.map(i=>UNITS[i]),ty=sel[0]&&sel[0].type,D=C
   let h='';   // 비상대기(알러트) · 돌발상황 출격은 오른쪽 목록에서 바로 명령 (작전 창에서는 뺌)
   if(WAR.raid)h+=`<div class="strip" style="border-color:#c0392b;background:rgba(60,12,8,.35)"><b>🚀 미사일 공습 진행 중</b> — 대응은 <b>📋 상황실 (J)</b>에서</div>`;
   h+=`<div class="st" style="color:#9fb0bd;font-size:12px">출격한 편대 · 진행 중인 작전 · 탄약 재고는 <b>📋 상황실 (J)</b>에서 관리합니다. 지금 출격 · 비행 중 ${FLIGHTS.filter(F=>!F.alert&&F.st!=='park').length}개 편대.</div>`;
+  h+=dirCmdHTML();
   h+=`<h4>🗺 새 작전 구성</h4><div class="st">① 작전 유형</div><div class="bt">${Object.keys(OPTYPE).filter(k=>UNITS.some(U=>U.type==='kc330')||OPTYPE[k].main!=='CAPR').map(k=>`<button class="b${D.type===k?' on':''}" data-a="optype" data-t="${k}">${OPTYPE[k].ic} ${OPTYPE[k].n}</button>`).join('')}</div>`;
   if(T){let n=2;
-    if(T.tgt)h+=`<div class="st">${'②③'[n++-2]} 표적</div><div class="bt">${TARGETS.map((t,i)=>`<button class="b u${D.tgt===i?' on':''}" data-a="optgt" data-i="${i}">${t.nm}<small>북쪽 ${Math.round(Math.hypot(t.x,t.z)/1000)}km${t.eff==='msl'?' · 미사일 전력':t.eff==='air'?' · 항공 전력':''}${t.max?` · 남은 전력 ${Math.round(t.hp/t.max*100)}%`:''}</small></button>`).join('')}</div>`;
+    if(T.tgt)h+=`<div class="st">${'②③'[n++-2]} 표적</div><div class="bt">${TARGETS.map((t,i)=>`<button class="b u${D.tgt===i?' on':''}" data-a="optgt" data-i="${i}">${t.nm}<small>북쪽 ${Math.round(Math.hypot(t.x,t.z)/1000)}km${t.eff==='msl'?' · 미사일 전력':t.eff==='air'?' · 항공 전력':''}${t.max?' · '+dirIntel(t):''}${dirMark(t)}</small></button>`).join('')}</div>`;
     if(T.dest)h+=`<div class="st">${'②③'[n++-2]} 목적지</div><div class="bt">${TRN_DESTS.map((t,i)=>`<button class="b${(D.dest||0)===i?' on':''}" data-a="opdest" data-i="${i}">${t.name}</button>`).join('')}</div>`;
     h+=`<div class="st">${'②③④'[n-2]} 편대 구성 — 격납고 · 주기 위치를 골라(같은 기종 최대 4대 · 대형기 1대) 역할을 정하고 ‘편대 추가’</div>`;
-    for(const [t,sd] of[['제1 엄체호 단지 — F-15K (01~11 · 28호)','H1'],['제2 엄체호 단지 — F-15K (12~19호)','H2'],['제3 엄체호 단지 — F-15K (20~27호, 서쪽)','H3'],['서쪽 주기장 — F/A-18E 슈퍼호넷 (미 해군)','AW'],['쌍둥이 격납고 단지 1 · 2 — F-16 (S01~S28)','HS'],['F-35 엄체호 단지 1 · 2 — F-35 (1~16호)','HF'],['F-22 랩터 반원형 격납고','AC'],['동쪽 차양 주기장 — F-35','AE'],['폭격기 대대 — B-52 · B-1B · B-2','B'],["수송기 계류장 — C-17 · C-5","T"]]){h+=`<div class="st" style="margin:6px 0 2px;color:#aebdca">${t}</div><div class="bt">`;
-      UNITS.forEach((U,i)=>{if(U.grp!==sd)return;const on=CMD.sel.includes(i),busy=uBusy(U)||pkgBusy(i);h+=`<button class="b u${on?' on':''}${busy?' dis':''}" data-a="pick" data-u="${i}">${sd==='B'||sd==='T'||sd==='K'?U.no.replace('호기',''):U.no}<small>${U.F?U.J.cs+' 작전 중':U.J.svc?SVC_PH[U.J.svc.ph].replace(/^\S+ /,''):pkgBusy(i)?'편성됨':ANAME[U.type]}</small></button>`;});h+='</div>';}
+    for(const [t,sd] of[['제1 엄체호 단지 — F-15K (01~11 · 28호)','H1'],['제2 엄체호 단지 — F-15K (12~19호)','H2'],['제3 엄체호 단지 — F-15K (20~27호, 서쪽)','H3'],['서쪽 주기장 — F/A-18E 슈퍼호넷 (분견대)','AW'],['쌍둥이 격납고 단지 1 · 2 — F-16 (S01~S28)','HS'],['F-35 엄체호 단지 1 · 2 — F-35 (1~16호)','HF'],['F-22 랩터 반원형 격납고','AC'],['동쪽 차양 주기장 — F-35','AE'],['폭격기 대대 — B-52 · B-1B · B-2','B'],["수송기 계류장 — C-17 · C-5","T"]]){h+=`<div class="st" style="margin:6px 0 2px;color:#aebdca">${t}</div><div class="bt">`;
+      UNITS.forEach((U,i)=>{if(U.grp!==sd)return;const on=CMD.sel.includes(i),busy=uBusy(U)||pkgBusy(i);h+=`<button class="b u${on?' on':''}${busy?' dis':''}" data-a="pick" data-u="${i}">${sd==='B'||sd==='T'||sd==='K'?U.no.replace('호기',''):U.no}<small>${U.F?U.J.cs+' 작전 중':dFix(U.J)?dFix(U.J):U.J.svc?SVC_PH[U.J.svc.ph].replace(/^\S+ /,''):pkgBusy(i)?'편성됨':ANAME[U.type]}</small></button>`;});h+='</div>';}
     h+=`<div class="st" style="margin-top:8px">선택: <b>${sel.length?sel.map(U=>U.no).join(', ')+` — ${ANAME[ty]} ${sel.length}기`:'없음'}</b></div><div class="bt">${T.roles.map(k=>{const ok=!ty||misOK(k,ty);return `<button class="b${CMD.mis===k?' on':''}${ok?'':' dis'}" data-a="mis" data-m="${k}">${MIS[k].n}</button>`;}).join('')}</div>`;
     h+=`<div class="bt"><span class="st" style="margin-right:6px">이륙 활주로</span>${['L','R'].map(r=>`<button class="b${CMD.rw===r?' on':''}" data-a="rw" data-r="${r}">13${r}${r==='L'?' (북쪽)':' (남쪽)'}</button>`).join('')}</div>`;
     if(ty==='kc330'&&(CMD.mis==='TNK'||CMD.mis==='CAPR')){const R=CMD.rfT||(CMD.rfT=[]),cand=[...D.pkg.filter(p=>p.m!=='TNK'&&p.m!=='CAPR').map(p=>({k:'p'+p.id,t:`편성표: ${ANAME[UNITS[p.u[0]].type]} ${p.u.length}기`,s:MIS[p.m].s})),
@@ -119,7 +120,7 @@ function stockGrid(){return Object.keys(STOCK0).map(t=>{const r=Math.min(1,STOCK
 function sitHTML(){const air=FLIGHTS.filter(F=>['dep','msn','rtb','ret'].includes(F.st)),gnd=FLIGHTS.filter(F=>F.st==='prep'||F.st==='scr'),act=WAR.ops.filter(O=>O.st==='act'),hf=HFL.filter(F=>F.ph!=='home');
   let h=`<div class="sitSum"><div><b>${act.length}</b>진행 작전</div><div><b>${air.length}</b>비행 편대</div><div><b>${air.reduce((n,F)=>n+F.jets.length,0)}</b>공중 기체</div><div><b>${gnd.length}</b>출격 준비</div><div><b>${hf.length}</b>헬기 편대</div><div><b>${typeof CAMP!=='undefined'?CAMP.day:1}</b>일차</div></div>`;
   h+=warHTML();
-  h+=`<h4>📜 작전 현황 (진행 ${act.length})</h4>`;if(!WAR.ops.length)h+=`<div class="st" style="color:#8a9aa6">진행 중인 작전이 없습니다. <b>🎖 지휘 (K)</b>에서 새 작전을 구성하세요.</div>`;
+  h+=dirSitHTML();h+=`<h4>📜 작전 현황 (진행 ${act.length})</h4>`;if(!WAR.ops.length)h+=`<div class="st" style="color:#8a9aa6">진행 중인 작전이 없습니다. <b>🎖 지휘 (K)</b>에서 새 작전을 구성하세요.</div>`;
   for(const O of[...WAR.ops].sort((a,b)=>(a.st==='act'?0:1)-(b.st==='act'?0:1))){h+=`<div class="strip op${O.st==='act'?'':' done'}"><div><b>작전 '${O.code}'</b> · ${OPTYPE[O.type].ic} ${O.n}</div><div class="st">${O.tgt?`표적: ${O.tgt.nm} (기지 북쪽 ${Math.round(Math.hypot(O.tgt.x,O.tgt.z)/1000)}km) · `:''}${O.dest?`목적지: ${O.dest.name} · `:''}${O.res==='ok'?'✅ 목표 달성':O.res==='fail'?'✖ 실패':'진행 중'}${O.st==='done'?' · 종료':` · 경과 ${Math.floor(O.T/60)}분`}</div></div>`;
     O.fl.filter(F=>FLIGHTS.includes(F)).forEach(F=>h+=flightRow(F));}
   const lone=FLIGHTS.filter(F=>!F.alert&&!F.op);if(lone.length){h+=`<h4>✈ 개별 편대 (${lone.length})</h4>`;lone.forEach(F=>h+=flightRow(F));}
@@ -128,7 +129,7 @@ function sitHTML(){const air=FLIGHTS.filter(F=>['dep','msn','rtb','ret'].include
   h+=`<h4>🗼 관제</h4><div class="st" style="color:#9fb0bd">돌발상황 대응 성공 ${EV.ok} · 실패 ${EV.miss} · 무사고 이착륙 ${CTRL.ops} · 사고 ${CTRL.acc}</div><div class="bt"><button class="b${CTRL.manual?' on':''}" data-a="atcmode">${CTRL.manual?'✋ 직접 관제 중 → 자동으로':'🤖 자동 관제 중 → 직접 관제로'}</button></div>`;
   return h+`<div class="st" style="color:#8a9aa6;font-size:12px;margin-top:6px">귀환한 기체는 급유 → 재무장 → 문 닫힘까지 끝나야 다시 출격할 수 있습니다. 직접 관제 중이면 택싱 · 이착륙 허가와 공역 대기를 여기서 냅니다.</div>`;}
 function toggleSit(){const h=$('sit').hidden;$('sit').hidden=!h;if(h){$('cmd').hidden=true;$('bOps').classList.remove('on');$('setp').hidden=true;$('bSet').classList.remove('on');}$('acp').hidden=true;$('bSit').classList.toggle('on',h);uiMode(h);cmdTick(performance.now(),true);}
-const panOpen=()=>!$('cmd').hidden||!$('sit').hidden||!$('arty').hidden||!$('navy').hidden||!$('jcsp').hidden;
+const panOpen=()=>!$('cmd').hidden||!$('sit').hidden;
 function cmdATC(F,i){let b='';const B=(a,t,c='',x='')=>`<button class="b ${c}" data-a="${a}" data-f="${i}" ${x}>${t}</button>`,man=CTRL.manual;
   if(['msn','rtb','ret'].includes(F.st)){b+=`<span class="st" style="margin:0 4px">착륙 활주로</span>`;for(const r of['L','R',''])b+=B('lrw',r?`13${r}`:'교대',(F.lrw||'')===r?'on':'',`data-r="${r}"`);}
   if(lcWait(F))b+=B('lcgo','🛫 활주로 진입 허가','go');
@@ -167,7 +168,7 @@ const cmdClick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dat
   else if(a==='clear')CMD.sel=[];
   else if(a==='rw')CMD.rw=b.dataset.r;
   else if(a==='go1')orderGo(F);
-  else if(a==='atcmode'){CTRL.manual=!CTRL.manual;radio('관제탑',CTRL.manual?'직접 관제 시작. 허가는 의장님 지시로 낸다.':'자동 관제로 전환.');}
+  else if(a==='atcmode'){CTRL.manual=!CTRL.manual;radio('관제탑',CTRL.manual?'직접 관제 시작. 허가는 단장님 지시로 낸다.':'자동 관제로 전환.');}
   else if(a==='lrw'&&F)setLandRw(F,b.dataset.r||null);
   else if(a==='lcgo')lcGo(F);
   else if(F&&a==='taxi')clrTaxi(F);else if(F&&a==='cross')clrCross(F);else if(F&&a==='to')clrTakeoff(F);else if(F&&a==='app')clrApproach(F);else if(F&&a==='land')clrLand(F);else if(F&&a==='ga')orderGA(F);else if(F&&(a==='crossL'||a==='crossR'||a==='crossB'))clrCrossX(F,a);

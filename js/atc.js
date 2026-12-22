@@ -19,7 +19,7 @@ function clrTakeoff(F,auto){if(F.clr.toF)return;F.clr.toF=true;const n=F.order.l
   if(F.holdGo){radio(auto?'관제탑':ME,`${F.cs}1, 활주로 ${rw} 진입 후 정렬 대기 (라인업 앤 웨이트). ${WIND}.`);setTimeout(()=>radio(`${F.cs}1`,`${rw} 정렬 대기, ${F.cs}1.`),1500);return;}
   radio(auto?'관제탑':ME,`${F.cs}${F.bomber?'1':' 편대'}, ${WIND}, 활주로 ${rw} ${n>1?'한 대씩 차례로 ':''}이륙 허가.`);setTimeout(()=>radio(`${F.cs}1`,F.alert?'이륙 허가, 13L. 맥스 애프터버너.':`${rw} 이륙 허가, ${F.cs}${F.bomber?'1':' 편대'}.`),1500);}
 // 폭격기: 활주로에 정렬해 멈춘 뒤 사령관 이륙 명령
-function orderGo(F){if(!F||F.st!=='dep'||!F.holdGo||F.goCmd)return;F.goCmd=true;const rw=RWN(F.order[0].rwz),who=F.cs+(F.bomber?'1':' 편대');radio('합참의장(나)',`${who}, 출격하라.`);ordUpd=1;
+function orderGo(F){if(!F||F.st!=='dep'||!F.holdGo||F.goCmd)return;F.goCmd=true;const rw=RWN(F.order[0].rwz),who=F.cs+(F.bomber?'1':' 편대');radio('비행단장(나)',`${who}, 출격하라.`);ordUpd=1;
   setTimeout(()=>radio('관제탑',`${who}, ${WIND}, 활주로 ${rw} ${F.order.length>1?'한 대씩 차례로 ':''}이륙 허가.`),1200);setTimeout(()=>radio(`${F.cs}1`,`${rw} 이륙, ${who}. 출력 최대.`),2600);}
 // 착륙 활주로 배정: 1번기 13R → 2번기 13L → 3번기 13R → 4번기 13L (막혀 있으면 다른 쪽)
 // 편대(2기 이상 전투기)는 무조건 번갈아: 13R이 막혀 있으면 순서만 뒤집어 13L부터 — 그래도 한 활주로에 연달아 내리지 않음. 막힌 활주로 앞에서는 복행
@@ -27,7 +27,7 @@ function planLand(F){const bl={[RWZ]:rwyBlocked(RWZ),[RWZ2]:rwyBlocked(RWZ2)},bi
   F.order.forEach((J,k)=>{if(F.lrw){J.rwzPlan=F.lrw==='L'?RWZ:RWZ2;return;}const sp=J.home||J.sp;if(sp&&sp.arr&&sp.arr.side==='S'&&!sp.arr.lcS){J.rwzPlan=RWZ2;return;}
     let z=(k%2===0)!==flip?RWZ2:RWZ;if(big&&bl[z]&&!bl[z===RWZ?RWZ2:RWZ])z=z===RWZ?RWZ2:RWZ;J.rwzPlan=z;});}
 // 사령관 지정 착륙 활주로 (L · R · null=교대). 이미 패턴에 들어온 편대는 브레이크 전 기체만 새 활주로로 다시 배정
-function setLandRw(F,r){F.lrw=r;const nm=r?`13${r}`:'13L · 13R 교대';radio('합참의장(나)',`${F.cs}${F.bomber?'1':' 편대'}, 착륙 활주로 ${nm}.`);
+function setLandRw(F,r){F.lrw=r;const nm=r?`13${r}`:'13L · 13R 교대';radio('비행단장(나)',`${F.cs}${F.bomber?'1':' 편대'}, 착륙 활주로 ${nm}.`);
   if(F.st==='rtb'&&F.appr)planLand(F);
   if(F.st==='ret'){planLand(F);let n=0;F.order.forEach(J=>{if(J.landed||!J.R||J.s>=J.m.path.ws[J.R.iB]||J.rwzPlan===J.rwz)return;const p=J.g.position,p0=[p.x,p.z,p.y,J.v],z=J.rwzPlan;
       const R=J.sp.ret?J.sp.ret(J.k,p0,z):fRet()(J.k,J.sp.arr,p0,z);J.rwz=z;J.m.path=mkPath(R.w);J.R=R;J.s=0;J.m.o={};J.landClr=false;J.baseCall=false;J.brk=false;J.gates=crossGates(J,R);n++;});
@@ -56,7 +56,7 @@ function towTick(J,dt){const T=J.tow,g=J.g,n=NOSE[J.type||(J.F&&J.F.ac)]||10,ler
 const canStopJ=J=>{const F=J.F;if(!F||J.air||J.kin||J.done||J.tow||!J.act)return false;if(F.st==='dep')return J.sTo==null||J.s<J.sTo-2;if(F.st==='ret')return J.landed&&J.v<30;return F.st==='cxl';};
 const canStopF=F=>(F.st==='dep'||F.st==='ret'||F.st==='cxl')&&F.order.some(canStopJ);
 function taxiStop(F){if(!F)return;if(!F.tStop&&!canStopF(F)){toast(`${F.cs} 편대는 지금 지상 택싱 중이 아닙니다`);return;}F.tStop=!F.tStop;F.tsT=0;F.tsAuto=F.tStop&&(!!EV.cur||ALERTF.some(A=>A.st==='scr'||A.st==='dep'));ordUpd=1;
-  radio('합참의장(나)',F.tStop?`${F.cs} 편대, 현 위치에서 정지! 알러트 편대 먼저 보낸다.`:`${F.cs} 편대, 택싱 재개하라.`);setTimeout(()=>radio(`${F.cs}1`,F.tStop?'현 위치 정지, 대기하겠다.':'택싱 재개.'),1300);}
+  radio('비행단장(나)',F.tStop?`${F.cs} 편대, 현 위치에서 정지! 알러트 편대 먼저 보낸다.`:`${F.cs} 편대, 택싱 재개하라.`);setTimeout(()=>radio(`${F.cs}1`,F.tStop?'현 위치 정지, 대기하겠다.':'택싱 재개.'),1300);}
 function tStopTick(F,dt){if(!F.tStop)return;if(!canStopF(F)&&F.st!=='dep'&&F.st!=='ret'&&F.st!=='cxl'){F.tStop=false;return;}if(!F.tsAuto)return;
   const busy=!!(EV.cur&&EV.cur.st==='wait')||ALERTF.some(A=>A.st==='scr'||(A.st==='dep'&&A.order.some(J=>!J.air&&!J.kin)));F.tsT=busy?0:F.tsT+dt;
   if(F.tsT>20){F.tStop=false;ordUpd=1;radio('지상 통제',`알러트 편대 이륙 완료. ${F.cs} 편대, 택싱 재개.`);}}
@@ -65,9 +65,9 @@ const headOn=J=>{const B=J.holdBy;if(!B||!B.g||B.air||B.tow||B.v>.3)return false
 function stuckTick(J,dt){if(J.F&&J.F.tStop){J.stuckT=0;return;}if(J.dtrE!=null&&J.s>J.dtrE){J.dtrB=null;J.dtrE=null;}if(!J.air&&!J.tow&&J.waitG==='yield'&&J.v<.3&&headOn(J))J.stuckT=(J.stuckT||0)+dt;else J.stuckT=0;if(J.stuckT>7&&!J.dtrB&&!(J.dtrCD>performance.now()))detour(J);else if(J.stuckT>45&&!J.tow){J.stuckT=0;towCall(J);}}
 function towCall(J){if(!J||J.tow||J.air)return;const p=J.g.position,hd=J.g.rotation.y,f=[Math.sin(hd),Math.cos(hd)],r=[Math.cos(hd),-Math.sin(hd)];
   const cand=[1,-1].map(sd=>[p.x-f[0]*20+r[0]*18*sd,p.z-f[1]*20+r[1]*18*sd]),sc=c=>Math.min(...ACT.filter(Q=>Q.J!==J&&Q.alt<3).map(Q=>Math.hypot(Q.x-c[0],Q.z-c[1])),999);
-  const B=sc(cand[0])>=sc(cand[1])?cand[0]:cand[1];towStart(J,[p.x,p.z],B,hd,{back:true});ordUpd=1;radio('합참의장(나)',`지상 통제, ${J.cs} 쪽에 토잉카 보내.`);setTimeout(()=>radio('지상 통제',`${J.cs}, 토잉카 투입. 유도로 옆으로 밀어 길을 튼다. 브레이크 풀고 대기.`),1400);}
+  const B=sc(cand[0])>=sc(cand[1])?cand[0]:cand[1];towStart(J,[p.x,p.z],B,hd,{back:true});ordUpd=1;radio('비행단장(나)',`지상 통제, ${J.cs} 쪽에 토잉카 보내.`);setTimeout(()=>radio('지상 통제',`${J.cs}, 토잉카 투입. 유도로 옆으로 밀어 길을 튼다. 브레이크 풀고 대기.`),1400);}
 // 라스트 찬스 점검이 끝난 편대: 비행단장이 활주로 진입을 허가해야 정지선으로 나감
-function lcGo(F){if(!F||F.st!=='dep'||F.lcGo)return;F.lcGo=true;ordUpd=1;const rw=RWN(F.order[0].rwz);radio('합참의장(나)',`${F.cs} 편대, 라스트 찬스에서 나와 활주로 ${rw} 진입하라.`);
+function lcGo(F){if(!F||F.st!=='dep'||F.lcGo)return;F.lcGo=true;ordUpd=1;const rw=RWN(F.order[0].rwz);radio('비행단장(나)',`${F.cs} 편대, 라스트 찬스에서 나와 활주로 ${rw} 진입하라.`);
   setTimeout(()=>radio(`${F.cs}1`,`활주로 ${rw} 진입, ${F.cs} 편대.`),1500);}
 const lcWait=F=>F.st==='dep'&&F.lc&&!F.lcGo&&!F.alert&&F.order.every(J=>J.lcDone||J.sLC<0)&&F.order.some(J=>J.sLC>=0);
 // 라스트 찬스에서 나갈 때는 반드시 1번기부터: 앞 번호 기체가 칸을 빠져나가(30m 이상 진행) 있어야 다음 기체가 출발
@@ -141,7 +141,7 @@ function lcTick(F,J){if(J.sLC<0||J.lcDone||!J.lcZ)return;const C=J.lcZ.crew[J.lc
     if(J.lcArr){const all=F.order.every(q=>q.crashed||q.done||(q.landed&&(q.lcDone||q.sLC<0)));
       if(all){radio('라스트 찬스',`${J.cs} 귀환 점검 이상 없음.`);setTimeout(()=>radio(`${F.cs}1`,`${F.cs} 편대 전 기 귀환 점검 완료. 안쪽 칸 기체부터 차례로 함께 주기장 이동.`),1500);}
       else radio('라스트 찬스',`${J.cs} 귀환 점검 이상 없음. 편대 전 기 점검 끝날 때까지 칸에서 대기.`);return;}
-    radio('라스트 찬스',`${J.cs} 점검 이상 없음. 무장 안전핀 제거 완료.`);if(F.order.every(q=>q.lcDone||q.sLC<0)){ordUpd=1;setTimeout(()=>{radio(`${F.cs}1`,`의장님, ${F.cs} 편대 라스트 찬스 완료. 활주로 진입 허가 바랍니다.`);toast(`🛫 ${F.cs} 편대 라스트 찬스 완료 — G 또는 작전(K)에서 활주로 진입 허가`);tone(660,880,.18,'triangle',.08);},1400);}}}
+    radio('라스트 찬스',`${J.cs} 점검 이상 없음. 무장 안전핀 제거 완료.`);if(F.order.every(q=>q.lcDone||q.sLC<0)){ordUpd=1;setTimeout(()=>{radio(`${F.cs}1`,`단장님, ${F.cs} 편대 라스트 찬스 완료. 활주로 진입 허가 바랍니다.`);toast(`🛫 ${F.cs} 편대 라스트 찬스 완료 — G 또는 작전(K)에서 활주로 진입 허가`);tone(660,880,.18,'triangle',.08);},1400);}}}
 // ---- 귀환 (오버헤드 진입 지점에서 공중 자유비행 → 패턴 경로로 전환)
 function startRet(F){F.st='ret';F.t=0;F.req=null;F.clr.crossL=false;F.clr.crossR=false;F.clr.crossB=false;planLand(F);
   F.order.forEach((J,k)=>{const sp=J.home;J.sp=sp;J.k=k;J.cs=F.cs+(k+1);let z=J.rwzPlan||(k%2?RWZ:RWZ2);J.rwz=z;J.rwzPlan=null;
@@ -164,7 +164,7 @@ function autoDep(F){const c=F.clr,ord=F.order;
 // 같은 편대에서 지금 활주로에 들어가 이륙 활주 중인 기체가 있으면 다음 기체는 정지선에서 기다림 (한 대씩)
 // 편대 안 이륙 간격: 앞 기체가 활주를 시작(애프터버너 점화)하면 바로 다음 기체가 활주로에 들어섬 (폭격기는 기존대로 길게)
 const flightRolling=(F,J)=>F.order.some(q=>q!==J&&!q.air&&!q.kin&&q.s>q.sTo+1&&q.s<q.sLU+(F.bomber?320:4));
-function reqAtGate(F,J){if(J.waitG==='go'&&!J.goCall){J.goCall=true;radio(J.cs,`의장님, ${F.cs}${F.bomber?'1':` 편대 ${F.order.length}기`} 라스트 찬스 점검 완료, 활주로 ${RWN(J.rwz)} 정렬. 출격 명령 대기.`);toast(`🛫 ${F.cs} 편대 이륙 준비 완료 — G 또는 작전(K)에서 출격 명령`);tone(660,880,.18,'triangle',.08);ordUpd=1;return;}
+function reqAtGate(F,J){if(J.waitG==='go'&&!J.goCall){J.goCall=true;radio(J.cs,`단장님, ${F.cs}${F.bomber?'1':` 편대 ${F.order.length}기`} 라스트 찬스 점검 완료, 활주로 ${RWN(J.rwz)} 정렬. 출격 명령 대기.`);toast(`🛫 ${F.cs} 편대 이륙 준비 완료 — G 또는 작전(K)에서 출격 명령`);tone(660,880,.18,'triangle',.08);ordUpd=1;return;}
   if(!CTRL.manual||(J.k!==0&&F.order.some(q=>q!==J&&q.waitG===J.waitG)))return;
   if(J.waitG==='cross')radio(J.cs,`관제탑, ${F.cs}${F.bomber?'1':' 편대'} ${RWN(J.rwx)} 정지선 대기. 횡단 요청.`);
   else if(J.waitG==='to')radio(J.cs,`관제탑, ${F.cs}${F.bomber?'1':' 편대'} ${RWN(J.rwz)} 정지선, ${F.holdGo?'진입 요청':'이륙 준비 완료'}.`);
@@ -257,7 +257,7 @@ function escNav(F,J){const k=J.k,L=F.order[0],B=escTarget(F);F.escB=B||null;
   const T=B.order[0];if(k===0){J.nav='form';J.lead=T;J.slot=[1300,450,450];}else if(k===2){J.nav='form';J.lead=T;J.slot=[-1300,450,450];}else{J.nav='form';J.lead=k===1?L:F.order[2];J.slot=SLOT[1];}}
 // 수송: 목적지 기지까지 비행 → 착륙 · 하역(목적지에 내려가 있는 동안 레이더에서 사라짐) → 자동 귀환
 const tkName=()=>{const T=FLIGHTS.find(G=>G.mis==="TNK"&&G.st==="msn");return T?`${T.cs}1 (KC-330)`:"시그너스 (KC-330)";};
-const TRN_DEST={x:-38000,z:40000,name:'대구 기지'};
+const TRN_DEST={x:-38000,z:40000,name:'카스틸 기지'};
 function setMs(F,s){F.ms=s;}
 // CAP 공중급유: 급유 궤도에 도착한 KC-330이 연료가 줄어든 초계 편대(CAP · 요격 · 타격 대기 · 호위 · 해상 초계)를 한 편대씩 불러
 // 급유기 왼쪽 뒤에 줄 세운 뒤 한 대씩 붐 접촉 위치(급유기 바로 뒤 아래)로 → 24초 급유 → 오른쪽으로 빠짐 → 전 기 끝나면 연료 만탱크로 원래 임무 복귀
@@ -293,7 +293,7 @@ function msnTick(F,dt){const ord=F.order,L=ord[0];if(!L.kin)return;
     setMs(F,!F.trn?`${(F.dest||TRN_DEST).name}(으)로 화물 수송 비행 중`:F.trn===1?`${(F.dest||TRN_DEST).name} 착륙 · 화물 하역 중`:'귀환 중');return;}
   if(F.mis==='RECON'){const W=L.W;if(F.rcI==null){F.rcI=W.i;F.rcN=0;}
     if(W.i!==F.rcI){const p=F.rcI;F.rcI=W.i;if(p>=W.lf&&!F.rcDone){F.rcN++;radio(`${F.cs}1`,`정찰 지점 ${F.rcN} (${RECON_NM[p-W.lf]}) 통과 — 사진 촬영 완료.`);
-      if(F.rcN>=RECONW.length){F.rcDone=true;F.wantRTB=true;setTimeout(()=>radio(`${F.cs}1`,'의장님, 정찰 임무 완료. 영상 자료 데이터링크 전송 완료. 귀환 지시 대기.'),2500);}}}
+      if(F.rcN>=RECONW.length){F.rcDone=true;F.wantRTB=true;setTimeout(()=>radio(`${F.cs}1`,'단장님, 정찰 임무 완료. 영상 자료 데이터링크 전송 완료. 귀환 지시 대기.'),2500);}}}
     setMs(F,F.rcDone?'정찰 완료 · 귀환 지시 대기 (정찰 경로 반복 비행)':W.i<W.lf?'정찰 경로 진입 중':`정찰 경로 비행 — 촬영 ${F.rcN||0}/${RECONW.length}`);return;}
   if(F.mis==='TNK'){if(!F.onSta&&L.W.i>=L.W.lf){F.onSta=true;radio(`${F.cs}1`,'급유 궤도 도착. 붐 · 날개 급유 포드 준비 완료 — 수유기 대기.');}
     if(F.onSta&&(F.rfTo||[]).length){capRefuel(F,L,dt);const left=F.rfTo.filter(Q=>FLIGHTS.includes(Q)&&Q.rfOK!==F);setMs(F,F.rfG?`${F.rfG.cs} 편대 급유 중`:left.length?`급유 궤도 선회 — ${left.map(Q=>Q.cs).join(' · ')} 편대 대기`:`지정 편대 급유 완료 (${F.rfJ||0}기)`);return;}
@@ -302,7 +302,7 @@ function msnTick(F,dt){const ord=F.order,L=ord[0];if(!L.kin)return;
     if(F.onSta&&!F.aDone){F.aT+=dt;const k=Math.floor((F.aT-6)/28);if(k>=0&&k!==F.aK&&k<ord.length){F.aK=k;const J=ord[k];radio(J.cs,'접촉. 급유 중.');setTimeout(()=>radio(tkName(),`${J.cs}, 급유 완료. 분리.`),20000);}
       if(F.aT>6+28*ord.length){F.aDone=true;F.mt=0;F.joker=false;F.wantRTB=true;radio(`${F.cs}1`,'편대 전 기 급유 완료. 연료 만탱크 — 체공 시간 연장. 귀환 지시 대기.');}}
     setMs(F,!F.onSta?'급유 궤도로 이동 중':F.aDone?'급유 완료 · 급유기 옆 대기 궤도':`KC-330 공중급유 중 (${Math.max(0,Math.min(ord.length,(F.aK??-1)+1))}/${ord.length})`);return;}
-  if(F.mis==='MAR'){if(!F.onSta&&L.W.i>=L.W.lf){F.onSta=true;F.staT=0;radio(`${F.cs}1`,'동해 초계 구역 도착. 해상 레이더 탐색 시작, 고도 4천 피트.');}
+  if(F.mis==='MAR'){if(!F.onSta&&L.W.i>=L.W.lf){F.onSta=true;F.staT=0;radio(`${F.cs}1`,'카론 만 초계 구역 도착. 해상 레이더 탐색 시작, 고도 4천 피트.');}
     if(F.onSta){F.staT+=dt;if(!F.mr&&F.staT>40){F.mr=1;F.mrId=MAR_ID[Math.random()*MAR_ID.length|0];radio(`${F.cs}1`,'해상 미상 선박 1척 포착, 초계 구역 동쪽 15마일. 저고도 확인 비행 실시.');}
       if(F.mr===1&&F.staT>85){F.mr=2;F.wantRTB=true;radio(`${F.cs}1`,`식별 완료 — ${F.mrId}`);}}
     setMs(F,!F.onSta?'초계 구역으로 이동 중':F.mr===2?'해상 초계 중 · 특이사항 없음 (귀환 지시 대기 가능)':F.mr===1?'미상 선박 식별 중':'해상 초계 궤도 비행 중');return;}
@@ -332,7 +332,7 @@ function msnTick(F,dt){const ord=F.order,L=ord[0];if(!L.kin)return;
           else if(al>=-4){J.relLap=W.lap;J.runCall=false;J.passes++;const n=F.tgt?J.nb:Math.min(J.per,J.nb);for(let i=0;i<n;i++)setTimeout(()=>dropBomb(J),i*(J.home.big?380:300));J.nb-=n;
             radio(J.cs,`투하! ${J.nb>0?`잔여 ${J.nb}발.`:'윈체스터.'}`);if(J.nb<=0){J.W=mkW(track(RG.x,RG.z-1500,3500,3000,J.home.big?5000:4500,210),0,J.home.big?2500:700);J.W.ti=-1;}}}}}
     const P=ord.filter(J=>J.kin).reduce((s,J)=>s+J.passes,0);setMs(F,all?(F.tgt?'전 기 윈체스터 · 표적 상공 이탈 대기 (귀환 지시 대기)':'전 기 윈체스터 · 사격장 상공 대기 (귀환 지시 대기)'):L.W.i<2&&!P?(F.tgt?`${F.tgt.nm}(으)로 침투 중`:'사격장으로 이동 중'):`${F.tgt?'표적 공격':'폭격'} 패스 진행 (누적 ${P}회 투하)`);
-    if(all&&!F.wcall){F.wcall=true;radio(`${F.cs}1`,`의장님, ${F.cs} 편대 전 기 윈체스터. 귀환 지시 대기.`);if(F.evt&&F.evt.ag&&!F.evt.res)setTimeout(()=>{if(F.evt&&!F.evt.res)evEnd(F,true);},2500);}}
+    if(all&&!F.wcall){F.wcall=true;radio(`${F.cs}1`,`단장님, ${F.cs} 편대 전 기 윈체스터. 귀환 지시 대기.`);if(F.evt&&F.evt.ag&&!F.evt.res)setTimeout(()=>{if(F.evt&&!F.evt.res)evEnd(F,true);},2500);}}
   else{const T=F.mis;if(!F.onSta&&L.W&&L.W.i>=L.W.lf&&L.W.lf>=0){F.onSta=true;F.staT=0;
       radio(`${F.cs}1`,T==='INT'?`요격 지점 도착. 레이더 콘택트, ${F.evt?F.evt.what:'미상 항적 1기, 고도 2만 2천.'}`:T==='STK'?'타격 대기 궤도 진입. 표적 지시 대기.':`CAP 스테이션 도착. 레이더 탐색 중, 피아식별 이상 없음.`);}
     if(F.onSta){F.staT+=dt;const ev=F.evt;if(T==='INT'&&!F.vid&&F.staT>35){F.vid=true;radio(`${F.cs}1`,ev?'탈리 호. '+ev.id[0]:'탈리 호. 육안 확인 — 민간 경비행기, 항로 이탈. 무선 교신 시도 중.');}
@@ -381,7 +381,7 @@ function orderSortie(us,mk,rw,O){if(!us.length||CTRL.crash)return null;const ty=
   const jets=us.map(u=>u.J).map(J=>{const D=J.home.dep({rw}),P=tTable(mkPath(D.w));return [J,tAtS(P,P.ws[D.iM])];}).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
   const F={name:`${cs} 편대`,cs,type:ANAME[ty],ac:ty,jets,order:jets.slice(),st:'prep',t:0,step:0,mis:mk,bomber:BOMBER_T.has(ty),rw,lc:!BOMBER_T.has(ty)||BOMB_T.has(ty),holdGo:true,trans:TRANS_T.has(ty),clr:{cross:false,toF:false,crossL:false,crossR:false},req:null,tmpP:[],crew:[],mt:0};
   jets.forEach((J,i)=>{J.F=F;J.k=i;J.cs=cs+(i+1);J.sp=J.home;J.trail=[];J.pilotIn=false;J.engT=null;J.inT=null;J.bombs=null;J.nb=0;J.passes=0;J.relLap=-1;});us.forEach(u=>u.F=F);FLIGHTS.push(F);if(O){F.op=O;if(mk==="STRIKE"&&O.tgt)F.tgt=O.tgt;if(O.dest)F.dest=O.dest;}
-  radio('합참의장(나)',`${F.name}${F.bomber?'':` ${jets.length}기`}, ${MIS[mk].n} 임무 하달. 활주로 ${rw==='R'?'13R':'13L'} 사용. 출격 준비하라.`);
+  radio('비행단장(나)',`${F.name}${F.bomber?'':` ${jets.length}기`}, ${MIS[mk].n} 임무 하달. 활주로 ${rw==='R'?'13R':'13L'} 사용. 출격 준비하라.`);
   setTimeout(()=>radio(`${cs}1`,`${cs}${F.bomber?'1':' 편대'}, 임무 수령. ${F.trans?'화물 적재':'무장 장착'} 후 출격 준비.`),1800);return F;}
 function spawnPrepCrew(F){F.jets.forEach((J,k)=>{prepExtra(F,J);const ty=J.type,hd=J.g.rotation.y,big=BOMBER_T.has(ty);
     const arm=(big?[[4.5,-1],[-4.5,-1],[0,-8]]:[[3.4,.4],[-3.4,.4]]).map(([x,z],i)=>{const q=loc(J,x,z);const P=mkPerson(q[0],q[1],hd+(x>0?-PI/2:x<0?PI/2:0),{uni:pM.cover,vest:pM.vest,ear:true});P.mode='kneel';P.loc=[x,z];F.tmpP.push(P);return P;});J.armers=arm;

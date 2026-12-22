@@ -94,9 +94,9 @@ function engStop(o){const t=ac.currentTime;const hold=(p,v)=>{p.cancelScheduledV
 const clunk=()=>{tone(150,60,.18,'sine',.22);setTimeout(()=>tone(1400,1100,.05,'triangle',.05),60);};
 
 const RADIO=[];
-// 2026-12-12: 무전은 부대별 — br 'air'(기본 · 공군기지) · 'navy' · 'army' · 'jcs' · 'all'(합참 전과 보고 등). 지금 있는 곳의 무전만 화면에 뜸
-function radioN(w,m){radio(w,m,'navy');}function radioA(w,m){radio(w,m,'army');}function radioJ(w,m){radio(w,m,'jcs');}function radioAll(w,m){radio(w,m,'all');}
-function radio(who,msg,br){br=br||'air';if(br!=='all'&&br!==(BRX.m||'air'))return;const el=document.createElement('div');el.innerHTML=`📻 <b>${who}</b> ${msg}`;$('radio').appendChild(el);RADIO.push(el);while(RADIO.length>4)RADIO.shift().remove();setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),1300);},9000);}
+// 2026-12-12: 무전은 부대별 — br 'air'(기본 · 공군기지) · 'navy' · 'army' · 'jcs' · 'all'(작전사령부 전과 보고 등). 지금 있는 곳의 무전만 화면에 뜸
+function radioAll(w,m){radio(w,m,'all');}
+function radio(who,msg,br){br=br||'air';const el=document.createElement('div');el.innerHTML=`📻 <b>${who}</b> ${msg}`;$('radio').appendChild(el);RADIO.push(el);while(RADIO.length>4)RADIO.shift().remove();setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),1300);},9000);}
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1800);}
 const fmtT=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
 const curAc=()=>MISSIONS[st.mi].ac;
@@ -206,13 +206,13 @@ function startPos(){const a=curAc();if(a==="F15E"){pos.set(8,1.7,15+DZ07);yaw=Ma
 $('go').onclick=()=>{if(!ready)return;initAudio();if(boarded)unboard();resetLoad();startPos();crouch=false;st.started=true;renderMission();renderLoad();play();if(curAc()!=='F15E')toast(`${AC_NAME[curAc()]} 앞입니다 · 옆의 무장 트레일러에서 폭탄을 꺼내세요`);};
 $('resume').onclick=play;
 $('reset').onclick=()=>{resetLoad();play();};
-const toMenu=()=>{$('pause').hidden=$('done').hidden=true;jcEnter();play();toast('합동참모본부 지하 전투작전지휘실');};
+const toMenu=()=>{$('pause').hidden=$('done').hidden=true;goOffice();play();toast('비행단장실');};
 $('toMenu').onclick=toMenu;$('dMenu').onclick=toMenu;
 $('dStay').onclick=()=>{$('done').hidden=true;play();};
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked&&st.playing&&!fallback&&!mapOpen&&!uiOpen)pause();});
 document.addEventListener('pointerlockerror',()=>{fallback=true;});
 function pause(){st.playing=false;$('touch').hidden=true;$('topbar').hidden=true;toggleRadar(false);$('setp').hidden=true;$('bSet').classList.remove('on');joyReset();Object.keys(keys).forEach(k=>keys[k]=false);eDown=false;
-  $('pInfo').textContent=`합동참모의장 · 대장 ★★★★ · 근무 ${fmtT(performance.now()-st.t0)} · 작전 중 편대 ${FLIGHTS.filter(F=>F.st!=='park').length} · 돌발상황 대응 ${EV.ok}건`;$('pause').hidden=false;}
+  $('pInfo').textContent=`제7전술비행단장 · 소장 ★★ · 근무 ${fmtT(performance.now()-st.t0)} · 작전 중 편대 ${FLIGHTS.filter(F=>F.st!=='park').length} · 돌발상황 대응 ${EV.ok}건`;$('pause').hidden=false;}
 renderer.domElement.addEventListener('click',()=>{if(st.started&&st.playing&&!locked&&!fallback)lock();});
 renderer.domElement.addEventListener('mousedown',()=>drag=true);addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{if(!st.playing)return;if(mapOpen){if(drag){const k=2*MV.h/innerHeight;MV.cx-=e.movementX*k;MV.cz-=e.movementY*k;}return;}if(locked||(fallback&&drag)){yaw-=e.movementX*.0022/ZOOM;pitch=Math.max(-1.45,Math.min(1.35,pitch-e.movementY*.0022/ZOOM));}});
@@ -224,12 +224,12 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ'&&st.held){toast(`${W[st.held].short} 카트로 반납`);setHeld(null);}
   if(e.code==='KeyC'&&!e.repeat){if(crouch&&ogMin(pos.x,pos.z)<1.85)toast('머리 위가 낮아 일어설 수 없어요');else crouch=!crouch;}
   if(e.code==='KeyM'&&!e.repeat&&!boarded)openMap(!mapOpen);
-  if(e.code==='KeyT'&&!e.repeat&&!mapOpen&&BRX.m==='air')toggleRadar();
+  if(e.code==='KeyT'&&!e.repeat&&!mapOpen)toggleRadar();
 if(e.code==='KeyV'&&!e.repeat&&!boarded&&!towerMode){TP=!TP;toast(TP?'3인칭 시점 — 다시 V를 누르면 1인칭':'1인칭 시점');}
-  if(e.code==='KeyK'&&!e.repeat&&!mapOpen)brKey();   // 2026-12-12: 지금 있는 군의 지휘 창
-  if(e.code==='KeyJ'&&!e.repeat&&!mapOpen&&BRX.m==='air')toggleSit();
+  if(e.code==='KeyK'&&!e.repeat&&!mapOpen)toggleCmd();
+  if(e.code==='KeyJ'&&!e.repeat&&!mapOpen)toggleSit();
   if(e.code==='KeyG'&&!e.repeat&&!mapOpen){const o=ordList()[0];if(o&&o.a!=='cxl')ordDo(o);}
-  if(e.code==='KeyH'&&!e.repeat)brGo('jcs',false);
+  if(e.code==='KeyH'&&!e.repeat&&!mapOpen)goOffice('비행단장실');
   if(e.code==='KeyZ'&&!e.repeat)setZoom(ZOOM>1.5?1:4);
   if(mapOpen&&/^(Digit|Numpad)\d$/.test(e.code)){trBuf+=e.code.slice(-1);$('trBuf').textContent=`이동 번호: ${trBuf}`;clearTimeout(trTimer);trTimer=setTimeout(goBuf,900);}
   if(mapOpen&&(e.code==='Enter'||e.code==='NumpadEnter'))goBuf();

@@ -121,26 +121,10 @@ body.touch .keys{display:none}body.touch #prompt{bottom:calc(200px + env(safe-ar
 .sitSum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 8px}.sitSum div{background:linear-gradient(#1a2731,#111b23);border:1px solid #2d3e4b;border-radius:8px;padding:6px 4px;text-align:center;font-size:11.5px;color:#9fb0bd}.sitSum b{display:block;font:800 20px/1.2 'Noto Sans KR',sans-serif;color:#ffcf4a}
 .stk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;margin-top:4px}.stk div{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:3px;font-size:12px}.stk b{font-size:14px}.stk small{color:#7d8e9a}.stk i{grid-column:1/-1;height:4px;background:#22313d;border-radius:2px;overflow:hidden;display:block}.stk em{display:block;height:100%;transition:width .4s}
 .cpan .strip.op{border-color:#d4a72c}.cpan .strip.op.done{border-color:#3b4b58;opacity:.65}
-/* 2026-12-12: 육·해·공 지휘 전환 */
-#brbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));display:flex;gap:4px;z-index:8;background:rgba(6,12,18,.86);border:1px solid #3d5566;border-radius:24px;padding:4px;pointer-events:auto}
-#brbar button{height:38px;border-radius:19px;padding:0 16px;background:transparent;border:0;color:#cfd8df;font:700 15px 'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap}
-#brbar button small{font:600 10px 'Barlow Condensed',sans-serif;opacity:.6;margin-left:2px}
-#brbar button:hover{background:rgba(40,64,84,.8)}
-#brbar button.on{background:#c79b2a;color:#111}
-#brinfo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(50px + env(safe-area-inset-bottom));z-index:6;text-align:center;font:500 12.5px 'Noto Sans KR',sans-serif;color:#cfd8df;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
-#brinfo b{display:block;font-size:14px;color:#f2d27a}
-#brinfo span{opacity:.8}
-#brfade{position:fixed;inset:0;z-index:50;background:#05090d;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;color:#f2d27a;font:700 34px 'Noto Sans KR',sans-serif;letter-spacing:2px}
-#brfade.on{opacity:1}
-body:not(.br-air) #bOps,body:not(.br-air) #bSit,body:not(.br-air) #bRad,body:not(.br-army) #bArt,body:not(.br-navy) #bNav,body:not(.br-jcs) #bJcs,body:not(.br-air) .keys{display:none!important}
-#topbar{top:calc(62px + env(safe-area-inset-top))}
+
 .cpan .brc{background:#14202a;border:1px solid #33475a;border-radius:10px;padding:8px 10px;margin-top:8px}
 .cpan .brc .brh{font-size:14px;margin-bottom:3px}
 .cpan .brc .b{width:100%;margin-top:6px}
 .cpan button.b.red{background:#7a1a12;border-color:#c0402a}
 .cpan button.b.on{background:#2f5a3e;border-color:#6fdc94}
-@media (max-width:900px){#brbar button{padding:0 10px;font-size:13px}#brinfo{display:none}}
-#warbar{top:calc(56px + env(safe-area-inset-top))!important}
-#topbar{top:calc(100px + env(safe-area-inset-top))}
-.cpan{top:150px;max-height:calc(100vh - 170px)}
-body:not(.br-air) #warbar{display:none!important}
+

@@ -1,6 +1,6 @@
 // ---- 사령관 명령: 귀환
 function orderRTB(F,auto){if(!F||(F.st!=='msn'&&F.st!=='dep'))return;if(F.st==='dep'&&!F.order.every(J=>J.kin))return;F.wantRTB=false;ordUpd=1;if(F.evt&&!F.evt.res){const E=F.evt;if((E.Fs||[]).some(G=>G!==F&&G.evt===E&&FLIGHTS.includes(G)&&['scr','dep','msn'].includes(G.st)))F.evt=null;else evEnd(F,false);}F.st='rtb';F.appr=false;F.req=null;F.rtbT=0;
-  if(!auto)radio('합참의장(나)',`${F.name}, 임무 종료. 기지로 귀환하라.`);if(auto!=='trn')setTimeout(()=>radio(`${F.cs}1`,auto?`빙고 연료. ${F.cs} 편대 귀환한다.`:'임무 종료 확인, 귀환한다.'),auto?0:1700);
+  if(!auto)radio('비행단장(나)',`${F.name}, 임무 종료. 기지로 귀환하라.`);if(auto!=='trn')setTimeout(()=>radio(`${F.cs}1`,auto?`빙고 연료. ${F.cs} 편대 귀환한다.`:'임무 종료 확인, 귀환한다.'),auto?0:1700);
   F.order.forEach(J=>{if(J.hid){J.hid=false;J.g.visible=true;}});
   F.order.forEach((J,k)=>{J.bombs=J.bombs||null;if(k===0){J.nav='pat';J.W=rtbW(F);}else{J.nav='form';J.lead=F.order[0];J.slot=[-15*k,22*k,3*k];}});}
 const arrBusy=F=>FLIGHTS.some(G=>G!==F&&((G.st==='ret'&&G.order.some(J=>!J.landed&&J.s<J.m.path.ws[J.R.iBase]))||(G.st==='rtb'&&G.appr)));
@@ -46,20 +46,20 @@ function orderScramble(F){if(!F||F.st!=='park'||CTRL.crash)return;if(F.jets.some
 
 /* ---------- 돌발 상황: 중앙방공통제소(MCRC)가 미확인 항적을 통보 → 비행단장이 알러트 비상출격을 명령해야 함 ---------- */
 const EVDEF=[
-  {k:'KADIZ',t:'미확인 항적 KADIZ 접근',d:'동해 방공식별구역 북쪽, 고도 3만 피트 · 480노트로 남하 중',x:15000,z:-26000,alt:9000,vx:-25,vz:95,
+  {k:'KADIZ',t:'미확인 항적 방공식별구역 접근',d:'동부 방공식별구역 북쪽, 고도 3만 피트 · 480노트로 남하 중',x:15000,z:-26000,alt:9000,vx:-25,vz:95,
     what:'미상 항적 1기, 고도 3만, 남하 중.',ids:[['육안 식별 — 러시아 정찰기 Tu-142. 방공식별구역 진입 확인, 경고 방송 실시.','Tu-142 방공식별구역 이탈, 북동쪽으로 회항. 상황 종료.'],['육안 식별 — 중국 Y-9 정찰기. 근접 감시 비행 실시.','Y-9 방공식별구역 이탈 확인. 상황 종료.']]},
   {k:'DRONE',t:'저고도 저속 미상 항적',d:'북쪽 산악 지역, 저고도 · 저속 — 소형 무인기 의심',x:-7000,z:-24000,alt:1500,vx:6,vz:28,
     what:'저고도 저속 항적, 소형 무인기 추정.',ids:[['육안 식별 — 소형 무인기. 위치 지속 추적 중.','무인기 북쪽으로 이탈, 지상 방공부대에 감시 인계. 상황 종료.'],['식별 — 기상 관측용 풍선. 위협 없음.','풍선 위치 통보 완료. 상황 종료.']]},
   {k:'NORDO',t:'교신 두절 민항기',d:'민항기 1기 관제 교신 두절 · 항로 이탈 — 상태 확인 필요',x:-18000,z:-15000,alt:10000,vx:110,vz:35,
     what:'민항기 1기, 트랜스폰더 정상, 무선 응답 없음.',ids:[['육안 확인 — 조종석 이상 없음. 날개 흔들기 신호, 비상 주파수 교신 시도.','주파수 설정 오류 확인, 관제 교신 회복. 정상 항로 복귀. 상황 종료.']]},
-  {k:'SEA',t:'해상 저고도 고속 항적',d:'동해상 해면 고도, 고속으로 해안 접근 — 피아 식별 불가',x:24000,z:-9000,alt:500,vx:-60,vz:10,
+  {k:'SEA',t:'해상 저고도 고속 항적',d:'카론 만 해상 해면 고도, 고속으로 해안 접근 — 피아 식별 불가',x:24000,z:-9000,alt:500,vx:-60,vz:10,
     what:'해면 고도 고속 항적 1기.',ids:[['식별 — 아군 해상초계기 P-3C, 피아식별 장비 고장.','P-3C와 교신 성공, 피아식별 정상화. 상황 종료.'],['식별 — 해경 헬기, 비행계획 미제출.','해경 헬기 기지로 복귀 유도. 상황 종료.']]},
-  {k:'NLL',t:'북방 전투기 군사분계선 접근',d:'서부 전선 북쪽, 전투기 2기 편대 고속 남하 — 고도 2만 피트',x:-26000,z:-30000,alt:6000,vx:40,vz:150,
-    what:'편대 항적 2기, 고속 남하 중.',ids:[['육안 식별 — 북측 MiG-29 2기. 경고 통신 실시, 군사분계선 북쪽에서 선회.','MiG-29 편대 북쪽으로 회항 확인. 전방 감시 유지, 상황 종료.']]},
+  {k:'NLL',t:'적 전투기 전선 접근',d:'서부 전선 북쪽, 전투기 2기 편대 고속 남하 — 고도 2만 피트',x:-26000,z:-30000,alt:6000,vx:40,vz:150,
+    what:'편대 항적 2기, 고속 남하 중.',ids:[['육안 식별 — 북측 MiG-29 2기. 경고 통신 실시, 전선 북쪽에서 선회.','MiG-29 편대 북쪽으로 회항 확인. 전방 감시 유지, 상황 종료.']]},
   {k:'HELO',t:'미상 저고도 헬기',d:'기지 북동쪽 산악 저고도, 비행계획 없는 헬기 1기',x:12000,z:-18000,alt:700,vx:-20,vz:30,
     what:'저고도 회전익 항적 1기.',ids:[['육안 식별 — 산림청 진화 헬기, 비행계획 누락.','산림청 헬기 교신 확인, 비행 승인 처리. 상황 종료.'],['식별 — 민간 촬영 헬기, 비행금지구역 접근.','헬기 비행금지구역 밖으로 유도 완료. 상황 종료.']]},
   {k:'BAL',t:'고고도 대형 풍선',d:'북서쪽 고고도 5만 피트, 바람 따라 남동진하는 대형 풍선',x:-30000,z:-22000,alt:15000,vx:30,vz:22,
-    what:'고고도 저속 물체 1개.',ids:[['육안 식별 — 대형 정찰 풍선 추정, 탑재물 장착. 사진 촬영 실시.','풍선 이동 경로 합참 보고, 지속 추적 인계. 상황 종료.']]}];
+    what:'고고도 저속 물체 1개.',ids:[['육안 식별 — 대형 정찰 풍선 추정, 탑재물 장착. 사진 촬영 실시.','풍선 이동 경로 작전사령부 보고, 지속 추적 인계. 상황 종료.']]}];
 const EV={cur:null,next:150+Math.random()*450,ok:0,miss:0,lastK:null,sel:[]};let ordUpd=1,ordT=0,ordLast='';
 // 알러트 편대 역할: F-15K 알러트(공대공) · F-22 스톰(공대공) = 방공만, F-15K 썬더 = 지상 · 해상 타격만, F-35 번개 = 둘 다 가능
 const ROLE_TXT={AA:'공대공 (방공)',AG:'공대지 (지상 · 해상 타격)',ALL:'공대공 · 공대지 겸용'};
@@ -68,38 +68,38 @@ const alertFree=F=>F.alert&&(F.st==='park'||(F.st==='scr'&&F.stby))&&!F.jets.som
 // 시동 대기(배틀 스테이션): 공대공 알러트(알러트 F-15K · 스톰 F-22)가 문 열고 시동만 건 채 대기 — 우선 CAP 편대가 대응
 const stbyF=E=>ALERTF.filter(F=>F.st==='park'&&!F.jets.some(J=>J.svc)&&F.role==='AA');
 function evStandby(){const E=EV.cur;if(!E||E.res||E.ag)return;const L=stbyF(E);if(!L.length){toast('시동 대기시킬 공대공 알러트 편대가 없습니다');return;}
-  radio('합참의장(나)',`${L.map(F=>F.cs).join(' · ')} 편대 시동 걸고 대기! 우선 CAP 편대가 대응한다.`);
-  const cap=FLIGHTS.filter(F=>F.mis==='CAP'&&F.st==='msn');setTimeout(()=>radio('작전과장',cap.length?`CAP ${cap.map(F=>F.cs).join(' · ')} 편대가 요격에 나섭니다. 알러트는 시동 상태로 대기합니다.`:'의장님, 지금 공중에 CAP 편대가 없습니다. 필요하면 대기 중인 알러트를 바로 출격시키십시오.'),2200);
+  radio('비행단장(나)',`${L.map(F=>F.cs).join(' · ')} 편대 시동 걸고 대기! 우선 CAP 편대가 대응한다.`);
+  const cap=FLIGHTS.filter(F=>F.mis==='CAP'&&F.st==='msn');setTimeout(()=>radio('작전과장',cap.length?`CAP ${cap.map(F=>F.cs).join(' · ')} 편대가 요격에 나섭니다. 알러트는 시동 상태로 대기합니다.`:'단장님, 지금 공중에 CAP 편대가 없습니다. 필요하면 대기 중인 알러트를 바로 출격시키십시오.'),2200);
   L.forEach(F=>{F.stby=true;orderScramble(F);});ordUpd=1;}
 function stbyGo(F){F.stby=false;if(F.step>=4){if(!CTRL.manual)F.taxiAt=F.t+.5;else F.req='taxi';radio(`${F.cs}1`,`관제탑, ${F.cs} 편대 대기 해제, 즉시 택싱!`);}}
 // 상황이 끝나면 시동 대기 편대는 시동 끄고 문 닫고 알러트 대기로 복귀 · 2기만 나갔던 편대는 4기 편대로 되돌림
 function stbyTick(){const E=EV.cur;for(const F of ALERTF){if(F.stby&&F.st==='scr'&&(!E||E.res)){F.stby=false;radio('관제탑',`${F.cs} 편대, 상황 종료. 엔진 끄고 알러트 대기로 복귀하라.`);cancelSortie(F,true);setTimeout(()=>radio(`${F.cs}1`,'엔진 정지, 격납고 문 닫는다. 알러트 대기 복귀.'),1800);}
     if(F.allJ&&F.st==='park'){F.jets=F.allJ;F.order=F.allJ.slice();F.allJ=null;}}}
 const evAlertF=E=>ALERTF.find(F=>alertFree(F)&&roleOK(F,E));
-/* 공대지 돌발상황: 합참이 적 함대 출현 · 도발 징후를 통보 → 공대지 알러트(썬더 F-15K · 번개 F-35)를 비상출격시켜 선제타격 */
+/* 공대지 돌발상황: 작전사령부이 적 함대 출현 · 도발 징후를 통보 → 공대지 알러트(썬더 F-15K · 번개 F-35)를 비상출격시켜 선제타격 */
 const EVSTK=[
-  {k:'FLEET',t:'동해 적 함대 출현',d:'동해 NLL 북방, 적 유도탄 고속정 · 호위함 4척이 남하 중 — 함대지 미사일 발사 준비 징후',x:36000,z:-30000,vx:-3,vz:7,nm:'동해 적 함정 편대',
-    ok:'표적 명중! 적 호위함 대파, 유도탄 고속정 2척 격침 — 잔여 함정 북쪽으로 퇴각.',fail:'적 함대 NLL 남쪽으로 진입 — 해군에 대응 인계. 타격 기회 상실.'},
-  {k:'TEL',t:'적 탄도미사일 발사 징후 포착',d:'평안북도 산악지대, 이동식 발사대(TEL) 3대가 갱도 밖으로 기동 · 연료 주입 중 — 선제타격 승인',x:-15000,z:-44000,vx:0,vz:0,nm:'적 이동식 발사대 (TEL)',
-    ok:'표적 명중! 이동식 발사대 3대 파괴, 2차 폭발 확인 — 발사 저지 성공.',fail:'적 미사일 발사대 갱도로 복귀 — 선제타격 실패. 합참 보고 바람.'},
-  {k:'ARTY',t:'적 해안포 진지 포문 개방',d:'서해 NLL 인근 해안포 진지 포문 개방 · 사격 준비 징후 — 도발 전 선제타격 승인',x:-32000,z:-24000,vx:0,vz:0,nm:'적 해안포 진지',
+  {k:'FLEET',t:'카론 만 적 함대 출현',d:'카론 만 해상 경계선 북방, 적 유도탄 고속정 · 호위함 4척이 남하 중 — 함대지 미사일 발사 준비 징후',x:36000,z:-30000,vx:-3,vz:7,nm:'카론 만 적 함정 편대',
+    ok:'표적 명중! 적 호위함 대파, 유도탄 고속정 2척 격침 — 잔여 함정 북쪽으로 퇴각.',fail:'적 함대 해상 경계선 남쪽으로 진입 — 해군에 대응 인계. 타격 기회 상실.'},
+  {k:'TEL',t:'적 탄도미사일 발사 징후 포착',d:'서북부 산악지대, 이동식 발사대(TEL) 3대가 갱도 밖으로 기동 · 연료 주입 중 — 선제타격 승인',x:-15000,z:-44000,vx:0,vz:0,nm:'적 이동식 발사대 (TEL)',
+    ok:'표적 명중! 이동식 발사대 3대 파괴, 2차 폭발 확인 — 발사 저지 성공.',fail:'적 미사일 발사대 갱도로 복귀 — 선제타격 실패. 작전사령부 보고 바람.'},
+  {k:'ARTY',t:'적 해안포 진지 포문 개방',d:'아델 해 해상 경계선 인근 해안포 진지 포문 개방 · 사격 준비 징후 — 도발 전 선제타격 승인',x:-32000,z:-24000,vx:0,vz:0,nm:'적 해안포 진지',
     ok:'표적 명중! 해안포 갱도 입구 붕괴, 포 4문 파괴 — 도발 징후 소멸.',fail:'해안포 진지 포문 폐쇄 — 타격 기회 상실. 감시 지속.'},
-  {k:'SUB',t:'적 잠수함 출항 징후',d:'동해안 적 잠수함 기지, 잠수함 2척 출항 준비 · 어뢰 적재 — 부두 선제타격 승인',x:30000,z:-42000,vx:0,vz:0,nm:'동해안 적 잠수함 기지 부두',
+  {k:'SUB',t:'적 잠수함 출항 징후',d:'카론 만 연안 적 잠수함 기지, 잠수함 2척 출항 준비 · 어뢰 적재 — 부두 선제타격 승인',x:30000,z:-42000,vx:0,vz:0,nm:'카론 만 연안 적 잠수함 기지 부두',
     ok:'표적 명중! 잠수함 부두 · 어뢰 창고 파괴 — 잠수함 출항 저지.',fail:'적 잠수함 출항 — 해군 대잠 전력에 인계. 타격 실패.'},
-  {k:'CMDP',t:'적 도발 징후 — 전방 지휘소 병력 집결',d:'휴전선 북방 적 전방 지휘소에 병력 · 장비 대규모 집결, 도발 임박 — 선제타격 승인',x:-6000,z:-34000,vx:0,vz:0,nm:'적 전방 지휘소',
+  {k:'CMDP',t:'적 도발 징후 — 전방 지휘소 병력 집결',d:'전선 북방 적 전방 지휘소에 병력 · 장비 대규모 집결, 도발 임박 — 선제타격 승인',x:-6000,z:-34000,vx:0,vz:0,nm:'적 전방 지휘소',
     ok:'표적 명중! 적 전방 지휘소 파괴, 통신 두절 확인 — 도발 징후 소멸.',fail:'적 병력 분산 — 선제타격 기회 상실. 경계 태세 유지.'}];
 function evStart(force){const ag=(force===true||Math.random()<.4)&&evAlertF({ag:1}),C=ag?EVSTK.filter(d=>d.k!==EV.lastK):EVDEF.filter(d=>d.k!==EV.lastK),D=C[Math.random()*C.length|0],R=a=>1-a+Math.random()*a*2;
   const E=ag?Object.assign({},D,{ag:1,st:'wait',left:180+Math.random()*90,alt:0,id:['',''],what:D.d,Fs:[]}):Object.assign({},D,{st:'wait',left:110+Math.random()*100,id:D.ids[Math.random()*D.ids.length|0],Fs:[]});EV.lastK=D.k;EV.sel=[];
   E.x+=(Math.random()-.5)*(ag?8000:14000);E.z+=(Math.random()-.5)*(ag?6000:9000);if(!ag){E.alt*=R(.3);E.vx*=R(.35);E.vz*=R(.35);}EV.cur=E;ordUpd=1;
   const av=()=>ALERTF.filter(F=>alertFree(F)&&roleOK(F,E)).map(F=>`${F.cs}(${F.type})`).join(' · ');
-  if(ag){radio('합동참모본부',`제11전투비행단, 여기는 합참. ${E.t}! ${E.d}.`);setTimeout(()=>radio('작전과장',`의장님, 공대지 알러트 편대를 골라 출격시켜 주십시오. 출격 가능: ${av()}`),2600);}
-  else{radio('MCRC',`제11전투비행단, 여기는 중앙방공통제소. ${E.t}! ${E.d}.`);setTimeout(()=>radio('작전과장',`의장님, 출격시킬 알러트 편대를 지정해 주십시오. 대기 중: ${av()}`),2600);}
+  if(ag){radio('작전사령부',`제7전술비행단, 여기는 작전사령부. ${E.t}! ${E.d}.`);setTimeout(()=>radio('작전과장',`단장님, 공대지 알러트 편대를 골라 출격시켜 주십시오. 출격 가능: ${av()}`),2600);}
+  else{radio('MCRC',`제7전술비행단, 여기는 중앙방공통제소. ${E.t}! ${E.d}.`);setTimeout(()=>radio('작전과장',`단장님, 출격시킬 알러트 편대를 지정해 주십시오. 대기 중: ${av()}`),2600);}
   toast(`🚨 돌발상황: ${E.t} — 오른쪽 목록에서 알러트 편대를 터치해 고른 뒤 ‘출격’`);for(let i=0;i<4;i++)setTimeout(()=>tone(990,990,.18,'square',.09),i*380);}
 function evTick(dt){if(!st.started||CTRL.crash)return;stbyTick();const E=EV.cur;
-  if(!E){if(BRX.m!=='air')return;EV.next-=(CTRL.manual?1.15:1)*dt;if(EV.next<=0){EV.next=Math.random()<.2?90+Math.random()*120:260+Math.random()*720;if(evAlertF())evStart();else EV.next=60;}return;}
+  if(!E){EV.next-=(CTRL.manual?1.15:1)*dt;if(EV.next<=0){EV.next=Math.random()<.2?90+Math.random()*120:260+Math.random()*720;if(evAlertF())evStart();else EV.next=60;}return;}
   EV.sel=EV.sel.filter(F=>alertFree(F)&&roleOK(F,E));
   if(E.st==='wait'&&!E.hostile){E.x+=E.vx*dt;E.z+=E.vz*dt;E.left-=dt;if(E.left<=0){EV.miss++;EV.cur=null;EV.sel=[];ordUpd=1;
-    if(E.ag){radio('합동참모본부',`${E.t} — ${E.fail}`);toast('⚠ 선제타격 실패 — 출격이 늦었습니다');}else{radio('MCRC',`${E.t} — 요격기 미출격, 항적 감시 실패. 합참 상황 보고 바람.`);toast('⚠ 돌발상황 대응 실패');}}}}
+    if(E.ag){radio('작전사령부',`${E.t} — ${E.fail}`);toast('⚠ 선제타격 실패 — 출격이 늦었습니다');}else{radio('MCRC',`${E.t} — 요격기 미출격, 항적 감시 실패. 작전사령부 상황 보고 바람.`);toast('⚠ 돌발상황 대응 실패');}}}}
 // 비상출격: 오른쪽 목록에서 알러트 편대를 터치해 여러 개 고른 뒤 ‘출격’ → 고른 편대가 한꺼번에 스크램블 (예: 적기 4기 → F-22 2기 + F-15K 2기)
 function evToggle(F){const E=EV.cur;if(!E||E.st!=='wait'||!F)return;if(!alertFree(F)){toast(`${F.cs} 편대는 지금 출격할 수 없습니다`);return;}
   if(!roleOK(F,E)){toast(`${F.cs} 편대는 ${ROLE_TXT[F.role]} 편대 — ${E.ag?'지상 · 해상 타격':'공중 요격'} 임무에는 못 나갑니다`);return;}
@@ -107,7 +107,7 @@ function evToggle(F){const E=EV.cur;if(!E||E.st!=='wait'||!F)return;if(!alertFre
 function evGo(){const E=EV.cur;if(!E||E.st!=='wait')return;const L=EV.sel.filter(F=>alertFree(F)&&roleOK(F,E));
   if(!L.length){toast(evAlertF(E)?'먼저 출격시킬 알러트 편대를 터치해 고르세요 (여러 편대 동시 선택 가능)':'출격 가능한 알러트 편대가 없습니다');return;}evLaunch(E,L);}
 function evLaunch(E,L){E.st='go';E.Fs=(E.Fs||[]).concat(L);E.F=E.Fs[0];EV.sel=[];ordUpd=1;
-  radio('합참의장(나)',`${L.map(F=>F.cs).join(' · ')} 편대 비상출격! ${E.t}, ${E.ag?'표적을 타격하라':E.hostile?'적기를 요격하라':'요격 · 식별하라'}.`);
+  radio('비행단장(나)',`${L.map(F=>F.cs).join(' · ')} 편대 비상출격! ${E.t}, ${E.ag?'표적을 타격하라':E.hostile?'적기를 요격하라':'요격 · 식별하라'}.`);
   L.forEach(F=>{const k=E.Fs.indexOf(F);F.evt=E;F.evK=k;if(!F.mis0)F.mis0=F.mis;
     if(E.ag){F.mis='STRIKE';F.tgt={x:E.x+k*2200,z:E.z+k*1500,nm:E.nm};}else F.mis='INT';
     if(F.ac==='f35')(F.allJ||F.jets).forEach(J=>setLoadout(J.g,'f35',E.ag?'AG':'AA'));if(F.st==='scr'&&F.stby)stbyGo(F);else orderScramble(F);});}
@@ -115,10 +115,10 @@ function evScramble(F){const E=EV.cur;if(!E||E.res)return;if(!F){toast('오른�
   if(!alertFree(F)){toast(`${F.cs} 편대는 지금 출격할 수 없습니다`);return;}if(!roleOK(F,E)){toast(`${F.cs} 편대는 ${ROLE_TXT[F.role]} 편대 — 이 상황에는 못 나갑니다`);return;}evLaunch(E,[F]);}
 function evEnd(F,ok){const E=F.evt;if(!E||E.res)return;E.res=true;if(EV.cur===E)EV.cur=null;ordUpd=1;const Fs=(E.Fs&&E.Fs.length?E.Fs:[F]).filter(G=>FLIGHTS.includes(G)&&G.evt===E);
   if(ok){EV.ok++;Fs.forEach(G=>{G.wantRTB=true;if(G.mis==='INT')G.vid=2;});
-    if(E.ag){radio(`${F.cs}1`,E.ok);for(let i=0;i<6;i++)setTimeout(()=>airBoom(E.x+(Math.random()-.5)*600,30+Math.random()*90,E.z+(Math.random()-.5)*600,2.2),800+i*700);setTimeout(()=>radio('합동참모본부',`선제타격 성공 — ${E.t} 상황 종료. 비행단의 신속한 대응에 감사.`),3500);}
+    if(E.ag){radio(`${F.cs}1`,E.ok);for(let i=0;i<6;i++)setTimeout(()=>airBoom(E.x+(Math.random()-.5)*600,30+Math.random()*90,E.z+(Math.random()-.5)*600,2.2),800+i*700);setTimeout(()=>radio('작전사령부',`선제타격 성공 — ${E.t} 상황 종료. 비행단의 신속한 대응에 감사.`),3500);}
     else setTimeout(()=>radio('MCRC','상황 종료 확인. 비행단의 신속한 대응에 감사.'),2500);
-    setTimeout(()=>radio('작전과장',`의장님, ${Fs.map(G=>G.cs).join(' · ')} 편대 귀환 명령을 내려 주십시오.`),6000);}
-  else radio(E.ag?'합동참모본부':'MCRC',E.ag?`타격 편대 이탈 — ${E.fail}`:'요격기 이탈 — 지상 레이더로 감시 인계.');}
+    setTimeout(()=>radio('작전과장',`단장님, ${Fs.map(G=>G.cs).join(' · ')} 편대 귀환 명령을 내려 주십시오.`),6000);}
+  else radio(E.ag?'작전사령부':'MCRC',E.ag?`타격 편대 이탈 — ${E.fail}`:'요격기 이탈 — 지상 레이더로 감시 인계.');}
 // 명령 대기 목록 (오른쪽 위): 클릭하거나 G로 첫 번째 명령 실행
 function ordList(){const L=[],E=EV.cur;warOrders(L);
   if(E&&E.st==='wait'){const n=EV.sel.length;L.push({red:1,a:'evgo',h:`${E.ag?'💥':'🚨'} <b>${E.t}</b><small>${E.d}<br>${evAlertF(E)?`${E.ag?'공대지':'공대공'} 알러트 편대를 터치해 고른 뒤(여러 편대 가능) ‘출격’`:'출격 가능한 알러트 없음'} · 남은 시간 ${Math.max(0,Math.ceil(E.left))}초</small>`});
@@ -145,15 +145,14 @@ function ordTick(now){if(!ordUpd&&now-ordT<500)return;ordUpd=0;ordT=now;const L=
 $('orders').addEventListener('click',e=>{const d=e.target.closest('.od');if(d)ordDo(ordList()[+d.dataset.i]);});
 // 사령관실로 이동 · 자동 시작
 function goOffice(msg){if(boarded)unboard();if(towerMode)setTower(false);if(mapOpen)openMap(false);pos.set(HQ.x-11.3,1.7,HQ.z+.4);yaw=-PI/2;pitch=-.22;crouch=false;if(msg)toast(msg);}
-function autoStart(){st.mi=MISSIONS.length-1;resetLoad();jcEnter();st.started=true;renderMission();renderLoad();
+function autoStart(){st.mi=MISSIONS.length-1;resetLoad();goOffice();st.started=true;renderMission();renderLoad();
   const cr=document.querySelector('#menu p.small');if(cr)$('pause').querySelector('.card').appendChild(cr);
   st.playing=true;$('menu').hidden=$('pause').hidden=$('done').hidden=true;$('hud').hidden=false;$('touch').hidden=!TOUCH;$('topbar').hidden=false;
-  TOD=7;setTimeout(()=>radioJ('부관','의장님, 북한의 기습 도발로 전쟁 상황입니다. 데프콘 2 발령! 위쪽 버튼으로 육군 · 해군 · 공군 기지에 가시면 각 군의 상황을 직접 지휘하실 수 있습니다.'),1500);
-  setTimeout(()=>toast(TOUCH?'합동참모본부 지하 작전지휘실 — 위쪽 육군 · 해군 · 공군 버튼으로 각 군 기지로 이동':'화면을 클릭하면 둘러봅니다 · 위쪽 버튼 또는 1 · 2 · 3으로 육군 · 해군 · 공군 기지로 이동 · K 전군 현황'),600);setTimeout(()=>{brApply('jcs');jcShow(true);},900);}
+  TOD=7;setTimeout(()=>dirIntro(),1200);}
 addEventListener('pointerdown',()=>initAudio(),{capture:true});addEventListener('keydown',()=>initAudio(),{capture:true});
-/* ================= 전시 상황 (데프콘 2) — 미사일 공습 · 방공포대 요격 · 북한 전투기 침투 · 합참 작전 하달 =================
+/* ================= 전시 상황 (데프콘 2) — 미사일 공습 · 방공포대 요격 · 북한 전투기 침투 · 작전사령부 작전 하달 =================
    · 미사일 공습: MCRC 탐지 → 공습경보 사이렌 → 패트리어트 포대 교전(승인하면 멀리서부터 교전) → 요격 / 기지 피탄
    · 적기 침투: 알러트 편대 비상출격 + CAP 비행 중인 편대가 함께 요격 → AIM-120/AIM-9 발사 → 격추
-   · 작전 하달: 합참이 작전을 무작위로 내림 → 비행단장 승인 → 필요한 폭격기 · 호위기 · 급유기 · 수송기를 직접 편성해 출격 */
+   · 작전 하달: 작전사령부이 작전을 무작위로 내림 → 비행단장 승인 → 필요한 폭격기 · 호위기 · 급유기 · 수송기를 직접 편성해 출격 */
 const WAR={on:true,t:0,raidT:150+Math.random()*60,airT:330+Math.random()*90,opT:40,kill:0,icp:0,icpN:0,hit:0,opOk:0,opFail:0,mMul:1,aMul:1,siren:null,raid:null,op:null,lastOp:null,ammo:32,shake:0};
 const SAMP=[[1148,-58,PI],[1178,-20,PI],[1208,-58,PI],[1148,-20,PI],[1178,-58,PI],[1208,-20,PI]];   // 패트리어트 발사대 8기 (기지 동쪽 포대) — 서쪽 줄 · 동쪽 줄을 번갈아 사용

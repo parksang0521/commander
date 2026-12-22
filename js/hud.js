@@ -2,10 +2,10 @@
 let warEl=null,warLast='';
 function warHud(){if(!warEl){warEl=document.createElement('div');warEl.id='warbar';warEl.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:31;background:rgba(40,8,6,.78);border:1px solid #c0392b;color:#ffd9d2;font:600 12px/1.35 system-ui,sans-serif;padding:5px 12px;border-radius:6px;text-align:center;pointer-events:none;max-width:min(640px,52vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';$('hud').appendChild(warEl);}
   const R=WAR.raid,E=EV.cur&&EV.cur.hostile?EV.cur:null,na=WAR.ops.filter(O=>O.st==='act').length,dm=DMG.filter(D=>D.st!=='done').length;
-  const h=`<span style="color:#ff6b5a">⚔ 전시 · 데프콘 2</span> │ 격추 ${WAR.kill} │ 요격 ${WAR.icp} │ 피탄 ${WAR.hit} │ 작전 ${WAR.opOk}성공 ${WAR.opFail}실패${campBar()}${na?` │ 📜 진행 ${na}`:''}${dm?` │ <span style="color:#ffb07a">🚒 복구 중 ${dm}곳</span>`:''}${R?` │ <span style="color:#ffcf4a">🚀 공습 — 잔여 ${R.left}발</span>`:''}${E?` │ <span style="color:#ffcf4a">✈ 적기 ${E.B.filter(b=>b.alive).length}기 · 기지 도달 ${Math.ceil(E.left)}초</span>`:''}`;
+  const h=`<span style="color:#ff6b5a">⚔ 전시 · 전투준비태세 2단계</span> │ 격추 ${WAR.kill} │ 요격 ${WAR.icp} │ 피탄 ${WAR.hit} │ 작전 ${WAR.opOk}성공 ${WAR.opFail}실패${campBar()}${dirBar()}${na?` │ 📜 진행 ${na}`:''}${dm?` │ <span style="color:#ffb07a">🚒 복구 중 ${dm}곳</span>`:''}${R?` │ <span style="color:#ffcf4a">🚀 공습 — 잔여 ${R.left}발</span>`:''}${E?` │ <span style="color:#ffcf4a">✈ 적기 ${E.B.filter(b=>b.alive).length}기 · 기지 도달 ${Math.ceil(E.left)}초</span>`:''}`;
   if(h!==warLast){warLast=h;warEl.innerHTML=h;}}
 function warOrders(L){const R=WAR.raid;if(R&&!R.roe&&R.left>0)L.push({red:1,fn:raidROE,h:`🚀 <b>패트리어트 포대 교전 승인</b><small>미사일 ${R.n}발 접근 — 승인하면 원거리부터 2발씩 요격 (안 하면 근거리에서 1발만)</small>`});}
-function warHTML(){const R=WAR.raid;let h=`<div class="strip" style="border-color:#c0392b;background:rgba(60,12,8,.35)"><div><b>⚔ 전시 상황 — 데프콘 2</b></div><div class="st">적기 격추 ${WAR.kill} · 미사일 요격 ${WAR.icp} (요격탄 ${WAR.icpN}발 발사) · 기지 피탄 ${WAR.hit} · 작전 성공 ${WAR.opOk} · 실패 ${WAR.opFail} · 패트리어트 잔탄 ${WAR.ammo}/32</div>`;
+function warHTML(){const R=WAR.raid;let h=`<div class="strip" style="border-color:#c0392b;background:rgba(60,12,8,.35)"><div><b>⚔ 전시 상황 — 전투준비태세 2단계</b></div><div class="st">적기 격추 ${WAR.kill} · 미사일 요격 ${WAR.icp} (요격탄 ${WAR.icpN}발 발사) · 기지 피탄 ${WAR.hit} · 작전 성공 ${WAR.opOk} · 실패 ${WAR.opFail} · 패트리어트 잔탄 ${WAR.ammo}/32</div>`;
   if(R)h+=`<div class="st" style="color:#ffcf4a">🚀 미사일 공습 진행 중 — 잔여 ${R.left}발 · 요격 ${R.ok} · 피탄 ${R.leak}</div><div class="st" style="color:#9fb0bd;font-size:12px">패트리어트 포대 자동 교전 중 (원거리부터 2발씩 요격)</div>`;
   const dm=DMG.filter(D=>D.st!=='done');if(dm.length)h+=`<div class="st" style="color:#ffb07a">🚒 기지 피해 복구: ${dm.map(D=>DMG_TXT[D.st]).join(' · ')}</div>`;
   return h+'</div>';}
@@ -24,7 +24,7 @@ function f16Tanks(g){if(g.userData.f16t)return;g.userData.f16t=1;const pm2=M(0x8
 /* ---- 귀환 후 정비: 주기 → 급유차 주유 → 무장 차량 재무장 → 문 닫힘 (끝나기 전엔 재출격 불가) */
 const SVC_PH={wait:'🛬 주기 · 정비 대기',fuelGo:'⛽ 급유차 오는 중',fuel:'⛽ 주유 중',fuelOut:'⛽ 주유 끝 · 급유차 철수',armGo:'🔧 무장 차량 오는 중',arm:'🔧 무장 재정비 중',armOut:'🔧 무장 끝 · 차량 철수',close:'🚪 문 닫는 중'};
 const SVCJ=[],DVS=[];
-const uBusy=U=>!!U.F||!!(U.J&&U.J.svc);
+const uBusy=U=>!!U.F||!!(U.J&&(U.J.svc||U.J.fix>DCLK));   // 2026-12-22: 결함 수리 중(directive.js)도 출격 불가
 function dvGo(g,pts,v,onEnd,trail){const P=mkPath(pts.map(p=>[p[0],p[1],0,v]));const d={g,P,s:0,v:0,vmax:v,onEnd,trail,o:{}};g.visible=true;DVS.push(d);return d;}
 function dvTick(dt){if(FSD.o!==FSD.t){FSD.o=Math.max(0,Math.min(1,FSD.o+Math.sign(FSD.t-FSD.o)*dt/1.6));for(const r of FSD.doors){const h=r.userData.dh,s=1-.9*FSD.o;r.scale.y=s;r.position.y=h-h*s/2;}}   // 소방대 차고 셔터
 for(let i=DVS.length-1;i>=0;i--){const d=DVS[i],P=d.P,L=P[P.length-1][4],p=d.g.position;let vt=d.vmax;if(L-d.s<14)vt=Math.min(vt,Math.max(1.2,(L-d.s)*.6));
@@ -58,7 +58,7 @@ function svcTick(dt){for(let i=SVCJ.length-1;i>=0;i--){const J=SVCJ[i],S=J.svc;i
       dvGo(g,rt,14,()=>{S.ph='arm';S.t=0;svcCrew(J,S,S.big?[[4.5,-1],[-4.5,-1]]:[[3.4,.4],[-3.4,.4]]);},{g:tr,off:5.2}).dep=1;}
     else if(S.ph==='arm'&&S.t>(S.big?40:26)){S.ph='armOut';S.t=0;svcDrop(S);svcArm(J,S);const g=S.av,tr=S.at;dvGo(g,S.aroute.slice().reverse(),14,()=>{scene.remove(g);scene.remove(tr);},{g:tr,off:-5.2}).dep=1;S.av=S.at=null;S.ph='close';S.t=0;}
     else if(S.ph==='close'&&S.t>.2&&!S.cl){S.cl=1;spClose(J.home);}
-    else if(S.ph==='close'&&S.t>5){(S.M||[]).forEach(rmPerson);J.svc=null;SVCJ.splice(i,1);ordUpd=1;}}}
+    else if(S.ph==='close'&&S.t>5){(S.M||[]).forEach(rmPerson);J.svc=null;dirAfterSvc(J);SVCJ.splice(i,1);ordUpd=1;}}}
 
 /* ---- 기지 피탄 복구: 소방대 화재 진압 → 공병대대 패인 곳 메우기 · 재포장 */
 const DMG=[],DMG_TXT={fire:'🔥 화재 · 소방대 출동',go:'🚒 소방차 출동 중',spray:'🚒 화재 진압 중',repair:'🚧 공병 출동 대기',eng:'🚧 공병대대 이동 중',fix:'🚧 공병 복구 중',done:'복구 완료'};
@@ -88,7 +88,7 @@ function dmgTick(dt){for(const D of DMG)D.t+=dt;
 
 /* ---- 출격 취소 · 임무 변경 · 공역 대기 */
 const canCancel=F=>F.st==='prep'||F.st==='scr'||(F.st==='dep'&&F.order.every(J=>!J.air&&!J.kin));
-function cancelSortie(F,quiet){if(!F||!canCancel(F))return;ordUpd=1;F.stby=false;if(!quiet){radio('합참의장(나)',`${F.name}, 출격 취소! 전 기 주기 위치로 복귀하라.`);setTimeout(()=>radio(`${F.cs}1`,'출격 취소 수신. 원위치 복귀한다.'),1600);}
+function cancelSortie(F,quiet){if(!F||!canCancel(F))return;ordUpd=1;F.stby=false;if(!quiet){radio('비행단장(나)',`${F.name}, 출격 취소! 전 기 주기 위치로 복귀하라.`);setTimeout(()=>radio(`${F.cs}1`,'출격 취소 수신. 원위치 복귀한다.'),1600);}
   const E=F.evt;if(E&&!E.res&&EV.cur===E){E.Fs=(E.Fs||[]).filter(G=>G!==F&&G.evt===E);if(!E.Fs.length){E.st='wait';E.F=null;}else E.F=E.Fs[0];}F.evt=null;if(F.mis0){F.mis=F.mis0;F.mis0=null;}F.klax=0;
   const stopEng=J=>{if(J.eng&&ac){const e=J.eng;e.pg.gain.setTargetAtTime(0,ac.currentTime,.8);setTimeout(()=>{try{e.o.nodes.forEach(n=>n.stop());}catch(x){}},4000);}J.eng=null;};
   if(F.engStop){F.engStop();F.engStop=null;}F.jets.forEach(stopEng);F.noSvc=true;F.req=null;
@@ -105,7 +105,7 @@ function chgMis(F,k){if(!(F.st==='msn'||(F.st==='dep'&&F.order.every(J=>J.kin)))
   if(k==='STRIKE')F.tgt=F.tgt||F.op.tgt;if(F.alert&&!F.mis0)F.mis0=F.mis;if(F.evt&&F.evt.res)F.evt=null;
   const old=F.mis;F.mis=k;F.onSta=false;F.vid=false;F.staT=0;F.rcI=null;F.rcN=0;F.rcDone=false;F.aDone=false;F.aT=0;F.aK=-1;F.mr=0;F.acm=null;F.wcall=false;F.wantRTB=false;F.commit=null;F.escB=null;F.escCall=false;F.ingr=0;
   F.order.forEach(J=>{if(J.kin){J.tgt=null;J.runCall=false;J.relLap=-1;msnNav(F,J);}});ordUpd=1;
-  radio('합참의장(나)',`${F.name}, 임무 변경 — ${MIS[old].s} 끝, ${MIS[k].n}(으)로 전환하라.`);setTimeout(()=>radio(`${F.cs}1`,`임무 변경 수신. ${MIS[k].s} 전환한다.`),1600);}
+  radio('비행단장(나)',`${F.name}, 임무 변경 — ${MIS[old].s} 끝, ${MIS[k].n}(으)로 전환하라.`);setTimeout(()=>radio(`${F.cs}1`,`임무 변경 수신. ${MIS[k].s} 전환한다.`),1600);}
 // 공역 대기(홀딩): 직접 관제 중 귀환 편대를 기지 서북서 8km 대기 공역에서 선회시킴 — 해제하면 이니셜 진입 요청
 function holdToggle(F){if(!F||F.st!=='rtb')return;const L=F.order[0];ordUpd=1;
   if(!F.hold){F.hold=true;F.appr=false;F.req=null;const n=FLIGHTS.filter(G=>G.hold).length-1;F.hAlt=1500+n*300+(F.bomber?600:0);L.nav='circ';L.C={x:-8000,z:RWZ2-3500,r:2600,dir:1,alt:F.hAlt,amp:0,ph:0,v:F.bomber?165:185};
@@ -119,7 +119,7 @@ function liveLabels(){const out=[];
   for(const [J,nm] of jets){if(!J||J.act)continue;const F=J.F,s=J.svc?SVC_PH[J.svc.ph]:F&&F.st==='prep'?`출격 준비 — ${PREP_TXT(F)}`:F&&F.st==='scr'?`🚨 비상출격 — ${PREP_TXT(F)}`:F&&F.st==='park'&&F.alert?null:null;if(!s)continue;const p=J.g.position;out.push({n:`${nm} · ${s}`,x:p.x,z:p.z,c:'sv'});}
   for(const D of DMG)out.push({n:DMG_TXT[D.st]||'피탄',x:D.x,z:D.z,c:'dm'});
   return out;}
-function warTick(dt){if(!WAR.on||!st.started)return;dt=Math.min(dt,.1);if(st.playing){WAR.t+=dt;EV.next=1e9;const AIR=BRX.m==='air';if(WAR.siren&&!AIR)sirenOff();   // 공습 · 적기 침투는 공군기지에 있을 때만 새로 일어남
+function warTick(dt){if(!WAR.on||!st.started)return;dt=Math.min(dt,.1);if(st.playing){WAR.t+=dt;EV.next=1e9;const AIR=true;if(WAR.siren&&!AIR)sirenOff();   // 공습 · 적기 침투는 공군기지에 있을 때만 새로 일어남
     if(!WAR.raid&&AIR){WAR.raidT-=dt*WAR.mMul;if(WAR.raidT<=0){WAR.raidT=260+Math.random()*260;raidStart();}}
     if(!EV.cur&&AIR){WAR.airT-=dt*WAR.aMul;if(WAR.airT<=0){WAR.airT=330+Math.random()*300;if(evAlertF({ag:1})&&(Math.random()<.45||!(ALERTF.some(F=>F.st==='park'&&F.role!=='AG')||FLIGHTS.some(F=>F.mis==='CAP'&&F.st==='msn'))))evStart(true);   // 전시에도 공대지 · 공대함 돌발상황(적 함대 · 이동식 발사대 등)이 섞여 나옴
       else if(ALERTF.some(F=>F.st==='park')||FLIGHTS.some(F=>F.mis==='CAP'&&F.st==='msn'))airRaidStart();else WAR.airT=60;}}

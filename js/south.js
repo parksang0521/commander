@@ -158,14 +158,12 @@ const HZ0=640,HO=900,HELI_SPOTS=[['uh60',0,HZ0],['uh60',40,HZ0],['uh60',80,HZ0],
     HELI_SPOTS.forEach(([n,x,z],i)=>{const w=n==='ch47'?14:11.5;put(['age','fire','tool','n2','hyd'][i%5],x-w,z+6);put('fire',x+w,z-6);if(n==='ah64')put('msl',x+w+3,z+9);});}
 }
 // ---- 남쪽 쌍둥이 격납고 (옛 헬기 대대 자리): 아치 지붕 격납고 2동이 붙은 한 쌍 × 16 = 32동, F-16 한 대씩 (위치 · 각도 · 문 방향은 사령관 실측 배치도 그대로)
-// 앞면 (사령관 그림): 아치 아래 계단 모양 얇은 두 짝 문 — 양옆은 낮고 가운데(꼬리날개 자리)는 높으며 태극기. 문 위로는 격납고 앞벽이 남음. 문짝은 양쪽 벽에 경첩, 바깥(앞)으로 90° 열림
+// 앞면 (사령관 그림): 아치 아래 계단 모양 얇은 두 짝 문 — 양옆은 낮고 가운데(꼬리날개 자리)는 높으며 국기. 문 위로는 격납고 앞벽이 남음. 문짝은 양쪽 벽에 경첩, 바깥(앞)으로 90° 열림
 // 출발: 문 앞 → (대각선 · 옆 문은 옆 통로로) → 북쪽 유도로(NTWZ) → 13R. 귀환: 같은 길을 거꾸로 와서 문 앞에 기수를 넣고 멈춤 → 토잉카가 돌려 꼬리부터 밀어 넣음
 const TW_W=21,TW_D=30,TW_HW=5.2,TW_HA=4.3,TW_H1=4.2,TW_H2=8.0,TW_CW=3.8,TWINS=[];
 const TWIN_DEF=[[226.8,621.8,PI/2,null,10],[231.6,678.5,1.937,275],[248.4,720.2,1.937,290],[303,751.4,PI,308],[362.2,736.9,-2.293,328],[385.9,639.6,-PI/2,343],[386.1,684.4,-PI/2,343],
   [428.6,633.7,PI,null],[421.3,677.1,PI/2,462],[435,728.4,2.221,475],[488.7,755,PI,null],[541.7,744.5,-2.594,null],[579,703.8,-1.998,null],[590.9,650.2,-PI/2,547.1]];   // [중심 x, z, 문 방향, 빠지는 통로 x, 문 앞 직진 거리] — 사령관 실측 배치도 (14쌍)
-const twFlagT=canvasTex(256,170,(g,w,h)=>{g.fillStyle='#f4f4f0';g.fillRect(0,0,w,h);const cx=w/2,cy=h/2,r=h*.25;g.save();g.translate(cx,cy);g.rotate(.59);g.fillStyle='#c8202f';g.beginPath();g.arc(0,0,r,PI,0);g.fill();g.fillStyle='#1f3c8c';g.beginPath();g.arc(0,0,r,0,PI);g.fill();
-  g.fillStyle='#c8202f';g.beginPath();g.arc(-r/2,0,r/2,0,PI*2);g.fill();g.fillStyle='#1f3c8c';g.beginPath();g.arc(r/2,0,r/2,0,PI*2);g.fill();g.restore();
-  g.fillStyle='#111';for(const [ax,ay,a] of[[-1,-1,.98],[1,1,.98],[1,-1,-.98],[-1,1,-.98]]){g.save();g.translate(cx+ax*w*.3,cy+ay*h*.3);g.rotate(a);for(let k=-1;k<=1;k++)g.fillRect(-h*.11,k*h*.055-h*.018,h*.22,h*.036);g.restore();}});
+const twFlagT=canvasTex(256,170,natFlagDraw);   // 2026-12-22: 문 가운데 국기 = 지어낸 나라 깃발
 const twDoorT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8c9a6';g.fillRect(0,0,w,h);for(let i=0;i<w;i+=32){g.fillStyle='rgba(60,50,30,.16)';g.fillRect(i,0,3,h);}for(let j=0;j<h;j+=64){g.fillStyle='rgba(60,50,30,.18)';g.fillRect(0,j,w,3);}stain(g,w,h,10,'rgba(90,80,60,A)',.18);speck(g,w,h,1500,.06);});
 const twBrM=M(0x4a1d12,.88,.04),twInM=M(0x86837c,.92,0,{side:THREE.BackSide}),twWO=[M(0x4a1d12,.88,.04),M(0x86837c,.92,0,{side:THREE.BackSide})],twWF=[M(0x4a1d12,.88,.04,{side:THREE.BackSide}),M(0x86837c,.92,0)];   // 2026-12-10: F-16 쌍둥이 격납고 — 바깥은 F-22 격납고와 같은 색, 안쪽은 F-22처럼 밝은 콘크리트 (앞면 · 안쪽면을 따로 그림)
 function twinHangar(cx,cz,th,lane,pi,ex=20){const ry=th+PI,G=new THREE.Group();G.position.set(cx,0,cz);G.rotation.y=ry;scene.add(G);

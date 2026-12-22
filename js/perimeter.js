@@ -1,26 +1,27 @@
-/* ---------- 2026-12-08: 기지 경계 · 정문 검문소 · 경계초소 · 미군 작전사령부 · 성조기 · 작전 정비조 ----------
+/* ---------- 2026-12-08: 기지 경계 · 정문 검문소 · 경계초소 · 폭격작전사령부 · 깃발 · 작전 정비조 ----------
    경계: 엄체호 단지를 감싸는 북쪽 곡선 + 동 · 서 · 남쪽 직선 담장. 콘크리트 턱 + 철망 + 위로 꺾인 받침대 + 가시철선 3줄 + 윤형 철조망(코일)
    정문: 남동쪽 (사령관 배치도의 '입구'). 지그재그 콘크리트 방벽 · 타이어 펑크 장치 · 차단기 · 검문 부스 · 캐노피 · 방문객 안내소 */
-function flagTex(us){return canvasTex(380,200,(q,w,h)=>{if(us){for(let i=0;i<13;i++){q.fillStyle=i%2?'#ffffff':'#b22234';q.fillRect(0,i*h/13,w,h/13+1);}q.fillStyle='#3c3b6e';q.fillRect(0,0,w*.4,h*7/13);q.fillStyle='#fff';
-    for(let r=0;r<9;r++)for(let c=0;c<(r%2?5:6);c++){q.beginPath();q.arc((r%2?2*w*.4/12:w*.4/12)+c*2*w*.4/12,(r+.6)*h*7/13/9.6,3.2,0,PI*2);q.fill();}}
-  else{const t=taegukTex().image;q.drawImage(t,0,0,w,h);}});}
+function flagTex(us){return canvasTex(380,200,(q,w,h)=>{if(us){q.fillStyle='#2f6fa8';q.fillRect(0,0,w,h);q.fillStyle='#e0b545';   // 비행단기: 하늘색 바탕 · 금빛 날개 · 7
+    for(const s of[-1,1]){q.beginPath();q.moveTo(w/2+s*18,h*.5);q.lineTo(w/2+s*150,h*.26);q.lineTo(w/2+s*120,h*.4);q.lineTo(w/2+s*140,h*.42);q.lineTo(w/2+s*104,h*.54);q.lineTo(w/2+s*120,h*.57);q.lineTo(w/2+s*20,h*.66);q.closePath();q.fill();}
+    q.beginPath();q.arc(w/2,h*.55,30,0,PI*2);q.fill();q.fillStyle='#2f6fa8';q.font='bold 44px sans-serif';q.textAlign='center';q.fillText('7',w/2,h*.55+15);}
+  else natFlagDraw(q,w,h);});}
 const FLAGT={};
 function flagPole(x,z,us=true,h=12,ry=0){const p=cyl(.07,.1,h,steelM,8);p.position.set(x,h/2,z);scene.add(p);const b=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),M(0xd8b23a,.3,.8));b.position.set(x,h+.1,z);scene.add(b);
   const k=us?'us':'kr';FLAGT[k]=FLAGT[k]||flagTex(us);const geo=new THREE.PlaneGeometry(3.4,1.8,12,1),pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const u=(pa.getX(i)+1.7)/3.4;pa.setZ(i,Math.sin(u*5)*.18*u);}geo.computeVertexNormals();
   const f=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:FLAGT[k],side:THREE.DoubleSide,roughness:.85}));f.position.set(x+Math.cos(ry)*1.75,h-1.05,z-Math.sin(ry)*1.75);f.rotation.y=ry;f.castShadow=true;scene.add(f);
   const bs=box(.6,.3,.6,M(0xa8a59c,.9,0),x,.15,z);return f;}
-// 미군 부대 건물 앞 성조기
-flagPole(-892,74,true);flagPole(-886,74,false,11);            // 미 해군 VFA-154 분견대 본부
+// 부대 건물 앞 비행단기
+flagPole(-892,74,true);flagPole(-886,74,false,11);            // 제154전투공격비행대 분견대 본부
 flagPole(58,734,true);flagPole(52,734,false,11);              // 제394폭격비행대대 본부 (B-2)
 flagPole(-620,36,true);                                       // F-22 · F-35 차양 주기장 서쪽 끝 (미 공군)
 flagPole(-292,654,true);                                      // B-2 격납고 1호 옆
-{const old=scene.children.find(o=>o.isMesh&&Math.abs(o.position.x+850.1)<.05&&Math.abs(o.position.z-(BNZ-11))<.05);if(old){FLAGT.us=FLAGT.us||flagTex(true);old.material.map=FLAGT.us;old.material.needsUpdate=true;}}   // 제8폭격비행대대 게양대 → 성조기
+{const old=scene.children.find(o=>o.isMesh&&Math.abs(o.position.x+850.1)<.05&&Math.abs(o.position.z-(BNZ-11))<.05);if(old){FLAGT.us=FLAGT.us||flagTex(true);old.material.map=FLAGT.us;old.material.needsUpdate=true;}}   // 제8폭격비행대대 게양대 → 비행단기
 
-// ---- 미 공군 폭격작전사령부 (폭격기 대대 뒤, 3층) ----
-{const X=-955,Z=752;bldg(X,Z,80,22,3,PI,'미 공군 폭격작전사령부 · US BOMBER OPERATIONS COMMAND',0xd8d2c4);
+// ---- 전략폭격작전사령부 (폭격기 대대 뒤, 3층) ----
+{const X=-955,Z=752;bldg(X,Z,80,22,3,PI,'전략폭격작전사령부 · STRATEGIC BOMBER OPERATIONS COMMAND',0xd8d2c4);
   box(30,1.2,6,M(0x2a3138,.5,.4),X,10.9,Z);const rd=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,12,0,PI*2,0,PI/2),M(0xeeeeea,.6,.1));rd.position.set(X+24,11.3,Z);scene.add(rd);   // 옥상 장비 · 레이돔
   {const m=cyl(.25,.4,30,steelM,8);m.position.set(X-34,15,Z+4);scene.add(m);for(const y of[12,20,27]){box(3,.1,.1,steelM,X-34,y,Z+4);}const d=new THREE.Mesh(new THREE.SphereGeometry(1.8,16,10,0,PI*2,0,PI/2),M(0xe6e6e0,.5,.2));d.rotation.x=-PI/2;d.position.set(X-34,24,Z+3);scene.add(d);}
-  const sg=textPlane('U.S. AIR FORCE · BOMBER OPERATIONS COMMAND · 미 공군 폭격작전사령부',30,1.6,'#14233a','#fff');sg.position.set(X,8.6,Z-11.1);sg.rotation.y=PI;scene.add(sg);
+  const sg=textPlane('STRATEGIC BOMBER OPERATIONS COMMAND · 전략폭격작전사령부',30,1.6,'#14233a','#fff');sg.position.set(X,8.6,Z-11.1);sg.rotation.y=PI;scene.add(sg);
   for(const [dx,us] of[[-6,true],[0,true],[6,false]])flagPole(X+dx,Z-19,us,13,PI);
   for(let i=0;i<6;i++){const b=box(3.6,.9,.6,M(0xb9b5aa,.9,0),X-30+i*12,.45,Z-26);extBoxes.push([X-31.8+i*12,X-28.2+i*12,Z-26.3,Z-25.7]);}   // 차량 방호 블록
   for(let i=0;i<4;i++){const t=armyTruck();t.position.set(X+44+i*5,0,Z+2);t.rotation.y=PI;extBoxes.push([X+42+i*5,X+46+i*5,Z-2,Z+6]);}
@@ -72,7 +73,7 @@ const PERIM=[[-1600,860],[-1600,-60],[-1300,-90],[-1000,-200],[-860,-330],[-650,
   // 캐노피 + 간판
   for(const sx of[-9,9])for(const sz of[-6,6]){const c=box(.6,6.4,.6,M(0x7d848a,.5,.5),X+sx,3.2,Z+sz);c.castShadow=true;extBoxes.push([X+sx-.4,X+sx+.4,Z+sz-.4,Z+sz+.4]);}
   const cn=box(22,.9,16,M(0xdedbd2,.7,.1),X,6.8,Z);cn.castShadow=true;box(22.4,.4,16.4,M(0x14233a,.5,.3),X,6.2,Z);
-  for(const [sz,ry] of[[8.25,0],[-8.25,PI]]){const s=textPlane('대한민국 공군 제11전투비행단 · 정문  MAIN GATE',20,1.1,'#14233a','#fff');s.position.set(X,6.8,Z+sz);s.rotation.y=ry;scene.add(s);}
+  for(const [sz,ry] of[[8.25,0],[-8.25,PI]]){const s=textPlane('제7전술비행단 · 그레이록 기지 · 정문  MAIN GATE',20,1.1,'#14233a','#fff');s.position.set(X,6.8,Z+sz);s.rotation.y=ry;scene.add(s);}
   for(const sx of[-6,0,6])for(const sz of[-4,4]){const l=box(1.4,.1,.6,lampM,X+sx,6.32,Z+sz);}
   // 가운데 검문 부스 (섬) · 차단기 · 정지 표지
   box(2.4,.25,12,con,X,.12,Z);const bo=box(2.2,2.8,3.2,M(0xd8d4ca,.8,0),X,1.65,Z+1);box(2.24,.9,3.24,M(0x1d2a33,.1,.8),X,2.3,Z+1);box(2.6,.2,3.6,dk,X,3.15,Z+1);extBoxes.push([X-1.2,X+1.2,Z-6,Z+6]);
@@ -90,7 +91,7 @@ const PERIM=[[-1600,860],[-1600,-60],[-1300,-90],[-1000,-200],[-860,-330],[-650,
   for(const s of[-1,1]){box(12,4.2,.16,M(0x3d4448,.55,.5),X+s*(GATE.w/2+6.5),2.3,Z-.7);box(12,.12,.3,steelM,X+s*(GATE.w/2+6.5),.08,Z-.7);const pl=box(1.4,6.2,1.4,M(0xb3ad9f,.9,0),X+s*(GATE.w/2+.7),3.1,Z);pl.castShadow=true;box(1.7,.4,1.7,M(0x8a857a,.8,0),X+s*(GATE.w/2+.7),6.4,Z);extBoxes.push([X+s*(GATE.w/2+.7)-.7,X+s*(GATE.w/2+.7)+.7,Z-.7,Z+.7]);}   // 정문 기둥 + 담 안쪽으로 밀려 열린 철문
   // 방문객 안내소 · 기지 표지석 · 국기
   bldg(X+28,Z+34,22,12,1,0,'방문객 안내소 · 출입증 발급',0xcfc8b8);
-  {const s=textPlane('대한민국 공군 제11전투비행단 · 한미 연합 공군기지',12,1.5,'#14233a','#fff');s.position.set(X-22,2.2,Z+30);scene.add(s);box(12.6,2.8,.8,con,X-22,1.3,Z+29.55);}
+  {const s=textPlane('제7전술비행단 · 그레이록 공군기지',12,1.5,'#14233a','#fff');s.position.set(X-22,2.2,Z+30);scene.add(s);box(12.6,2.8,.8,con,X-22,1.3,Z+29.55);}
   flagPole(X-14,Z+22,false,12,0);flagPole(X-10,Z+22,true,12,0);flagPole(X-18,Z+22,false,10,0);
   // 경계 근무자: 부스 양옆 · 차단기 · 방벽 앞
   mkPerson(X-3.4,Z+1,PI/2,{uni:armyM,helm:pM.helm,rifle:true,mode:'idle'});mkPerson(X+3.4,Z-1,-PI/2,{uni:armyM,helm:pM.helm,rifle:true,mode:'idle'});mkPerson(X+5,Z-7,0,{uni:armyM,helm:pM.helm,rifle:true,mode:'idle'});
@@ -105,8 +106,9 @@ function crewAt(J,list){const ty=J.type,K=TRANS_T.has(ty)?'tr':ty==='b2'?'b2':BO
   CREWSPOT[K].forEach(([x,z,m],i)=>{const q=loc(J,x,z),ry=Math.atan2(c.x-q[0],c.z-q[1]);const P=mkPerson(q[0],q[1],ry,{uni:U[i%4],vest:i%2?pM.vest:null,ear:i%3===0});P.mode=m;out.push(P);list.push(P);});return out;}
 function prepExtra(F,J){crewAt(J,F.tmpP);}
 function postCrew(J,S){S.M=[];crewAt(J,S.M);}
+function gFloor(x,z){return c17Floor(x,z);}
 // 걸어 다닐 수 있는 곳: 담장 안 (담장에서 1.5m 떨어진 곳까지) + 정문 밖 진입로
-function inBase(x,z){if(inArty(x,z)||nvWalk(x,z)||jcWalk(x,z))return true;if(Math.abs(x-GATE.x)<8&&z>GATE.z-2&&z<1035)return true;if(z>GATE.z-1.5)return false;let c=false;const P=PERIM;
+function inBase(x,z){if(Math.abs(x-GATE.x)<8&&z>GATE.z-2&&z<1035)return true;if(z>GATE.z-1.5)return false;let c=false;const P=PERIM;
   for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}
   if(!c)return false;for(let i=0;i<P.length-1;i++){const [ax,az]=P[i],[bx,bz]=P[i+1],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<1.5)return false;}return true;}
 // 2026-12-10: 지도 손질 (사령관 표시) — 엄체호07 둘레 콘크리트 띠를 잔디로 · 남북 연결 유도로가 본부 앞 콘크리트 띠(z 38~50)에서 끊기던 곳을 아스팔트로 (07 회전(rot07) 뒤에 만들어 월드 좌표 그대로)

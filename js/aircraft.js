@@ -32,7 +32,7 @@ function initBombers(){const n={};
     const inH=node==='b2',bh=inH?B2H.find(h=>h.x===x):null,no=`${nm} ${n[node]}호기`;
     addBay(J);J.home=inH?{dep:bomDep(x,lo,vlo,inH),ret:(k,p0,zl)=>straightIn(p0,zl||RWZ2,'S',1388,bomTail2(x)),arr:{side:'S',tail:bomTail2(x)},bk:k,bh,big:true,tow:{c:[x,B2Z],hd:PI}}:{dep:bomDep(x,lo,vlo,inH),ret:bomRet(x),arr:{side:'S',tail:bomTail(x)},bk:k,bh,big:true,tow:{c:[x,BZ],hd:PI}};const U={no,type:node,side:'B',grp:'B',J,F:null,label:inH?`${no} (B-2 격납고)`:`${no} (폭격기 주기장)`};J.U=U;J.cs=no;UNITS.push(U);parkPose(J,J.home);
     const it=AIRS.find(q=>q.g===g);if(it){it.J=J;it.off=()=>J.act||!g.visible;}}}
-/* ---------- F/A-18E 슈퍼호넷 (미 해군) — 모델 파일에 없어 코드로 만든 기체 (기수 +z, 바닥 y=0, 길이 18.3m · 날개폭 13.6m) ----------
+/* ---------- F/A-18E 슈퍼호넷 (분견대) — 모델 파일에 없어 코드로 만든 기체 (기수 +z, 바닥 y=0, 길이 18.3m · 날개폭 13.6m) ----------
    단면을 이어 붙인 동체 · 사각 공기흡입구 · LEX · 사다리꼴 주날개 · 수평꼬리 · 바깥으로 기운 쌍수직꼬리 · 쌍발 노즐 · 날개 끝 AIM-9 · 날개 밑 연료탱크 · 접히는 랜딩기어
    도장: 해군 저시인성 회색 2톤 · 미 해군 성조 휘장(작게) · NAVY 글씨 · 꼬리 부호 */
 function loftGeo(S,seg=20){const pos=[],idx=[],ring=seg;
@@ -105,10 +105,10 @@ function buildF18(){if(F18T)return F18T;const root=new THREE.Group();root.name='
   for(const s of[1,-1]){gm(box(.15,1.1,.15,strut,s*1.58,.95,-.75,root));const br=box(.08,.08,1.2,strut,s*1.58,1.05,-.3,root);br.rotation.x=-.6;gm(br);
     gm(box(.04,.9,1.5,bot,s*1.98,1.1,-.6,root));gm(box(.7,.05,1.4,well,s*1.45,1.28,-.7,root));
     const w=cyl(.43,.43,.32,tire,18);w.rotation.z=PI/2;w.position.set(s*1.62,.43,-1.0);root.add(gm(w));const hb=cyl(.2,.2,.34,strut,12);hb.rotation.z=PI/2;hb.position.set(s*1.62,.43,-1.0);root.add(gm(hb));}
-  // 휘장 · 글씨: 미 해군 저시인성 성조 휘장(작게) — 동체 옆 · 왼쪽 날개 위 · 오른쪽 날개 밑
+  // 휘장 · 글씨: 저시인성 가상 휘장(작게) — 동체 옆 · 왼쪽 날개 위 · 오른쪽 날개 밑
   const ins=insTex('uslow'),txt=(w,h,f)=>new THREE.MeshStandardMaterial({map:canvasTex(w,h,f),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,roughness:.6});
-  const navy=txt(512,128,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(58,62,66,.9)';q.font='bold 96px sans-serif';q.textAlign='center';q.fillText('NAVY',w/2,100);});
-  const tail=txt(256,256,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(58,62,66,.9)';q.textAlign='center';q.font='bold 110px sans-serif';q.fillText('NK',w/2,118);q.font='bold 64px sans-serif';q.fillText('VFA-154',w/2,206);});
+  const navy=txt(512,128,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(58,62,66,.9)';q.font='bold 96px sans-serif';q.textAlign='center';q.fillText('7TH WING',w/2,100);});
+  const tail=txt(256,256,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(58,62,66,.9)';q.textAlign='center';q.font='bold 110px sans-serif';q.fillText('GR',w/2,118);q.font='bold 64px sans-serif';q.fillText('TFS-154',w/2,206);});
   const bno=txt(256,96,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(58,62,66,.9)';q.font='bold 70px sans-serif';q.textAlign='center';q.fillText('201',w/2,76);});
   const dec=(mat,w,h,x,y,z,ry,rx=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');m.userData.ins=1;root.add(m);return m;};
   for(const s of[1,-1]){dec(ins,1.2,.52,s*1.46,2.05,-3.4,s*PI/2);dec(navy,1.5,.38,s*1.31,2.1,-6.0,s*PI/2);dec(bno,.7,.26,s*.83,2.25,6.4,s*PI/2);}

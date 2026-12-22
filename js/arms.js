@@ -114,7 +114,7 @@ const addN=(a,b)=>{const o=Object.assign({},a);for(const t in b)o[t]=(o[t]||0)+b
 function armPlan(us,mk,O){const ty=us[0].type,key=pickLoad(ty,mk,O);if(!key)return true;const per=loadNeed(ty,key);let tot={},back={};
   us.forEach(u=>{tot=addN(tot,per);back=addN(back,u.J.g.userData.ammo||{});});
   const avail=addN(STOCK,back),miss=[];for(const t in tot)if((avail[t]||0)<tot[t])miss.push(`${WSHORT[t]} ${tot[t]-(avail[t]||0)}발`);
-  if(miss.length){radio('탄약정비중대',`의장님, 탄약 재고 부족 — ${miss.join(' · ')} 모자랍니다. ${ANAME[ty]} ${loadName(ty,key).split(' (')[0]} 무장 불가. 수송기 보급 작전이 필요합니다.`);toast(`🧨 탄약 부족: ${miss.join(' · ')} — 📦 수송 임무로 보급 필요`);return false;}
+  if(miss.length){radio('탄약정비중대',`단장님, 탄약 재고 부족 — ${miss.join(' · ')} 모자랍니다. ${ANAME[ty]} ${loadName(ty,key).split(' (')[0]} 무장 불가. 수송기 보급 작전이 필요합니다.`);toast(`🧨 탄약 부족: ${miss.join(' · ')} — 📦 수송 임무로 보급 필요`);return false;}
   us.forEach(u=>{const g=u.J.g;stkAdd(g.userData.ammo||{});stkAdd(per,-1);g.userData.ammo=Object.assign({},per);g.userData.lk=key;u.J.amm=null;});stkSave();return true;}
 // 쏘거나 떨군 무장 1발 소모
 function ammoUse(J,t,n=1){const a=J.g.userData.ammo;if(!a||!t)return;if(t==='BOMB'){for(const k in a)if(AG_T.has(k)){a[k]=Math.max(0,a[k]-n);return;}return;}if(a[t]!=null)a[t]=Math.max(0,a[t]-n);}
@@ -163,7 +163,7 @@ const DEP={x:712,z:-52,fz:-36,d:0,dT:0,doors:[],board:null};
   // 앞마당 콘크리트 · 차량 정차선
   pave(X,FZ+10.5,40,21,concMat(40,21),-.02);line(X-8.5,FZ+1,X-8.5,FZ+20,.15,yLineM,-.012);line(X+8.5,FZ+1,X+8.5,FZ+20,.15,yLineM,-.012);
   // 이름판 · 재고 전광판(바뀔 때마다 다시 그림)
-  const nt=canvasTex(512,96,(q,w,h)=>{q.fillStyle='#1f3a24';q.fillRect(0,0,w,h);q.fillStyle='#fff';q.font='bold 40px sans-serif';q.textAlign='center';q.fillText('탄약고 · 제11 탄약정비중대',w/2,48);q.font='24px sans-serif';q.fillText('① 폭탄고   ② 미사일고   · 화기 엄금 ·',w/2,84);});
+  const nt=canvasTex(512,96,(q,w,h)=>{q.fillStyle='#1f3a24';q.fillRect(0,0,w,h);q.fillStyle='#fff';q.font='bold 40px sans-serif';q.textAlign='center';q.fillText('탄약고 · 제7 탄약정비중대',w/2,48);q.font='24px sans-serif';q.fillText('① 폭탄고   ② 미사일고   · 화기 엄금 ·',w/2,84);});
   const nm=new THREE.Mesh(new THREE.PlaneGeometry(9,1.7),new THREE.MeshBasicMaterial({map:nt}));nm.position.set(X,7.1,FZ+.02);scene.add(nm);
   const bc=document.createElement('canvas');bc.width=512;bc.height=320;const bt=new THREE.CanvasTexture(bc);bt.encoding=THREE.sRGBEncoding;DEP.board={c:bc,t:bt};
   const bd=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.25),new THREE.MeshBasicMaterial({map:bt}));bd.position.set(X+HW/2+5.2,1.9,FZ+5.6);bd.rotation.y=-.62;scene.add(bd);
@@ -209,7 +209,7 @@ function armInit(){UNITS.filter(u=>u.type==='b52').forEach(u=>b52Pylons(u.J.g));
 
 /* ---- 헬기 대대 작전: 편대 편성(여러 대) → 동시 시동 → 대형 비행 → 임무 → 귀환 · 각자 패드 착륙 ---- */
 const HMIS={SOF:{n:'특수부대 투입',ic:'🪂',d:'UH-60 · CH-47에 특수부대를 태워 적 표적 근처 착륙 지점(LZ)에 내려놓고 돌아옵니다. 특수부대가 표적을 레이저로 지시해 다음 공습 피해가 커집니다. AH-64 호위 권장.',need:['uh60','ch47'],tg:'en'},
-  ARMY:{n:'육군 지원 (근접 항공 지원)',ic:'🎖',d:'휴전선 부근 아군 지상군 상공에서 엄호 · 화력 지원(로켓)을 합니다.',need:null,tg:'fr'},
+  ARMY:{n:'육군 지원 (근접 항공 지원)',ic:'🎖',d:'전선 부근 아군 지상군 상공에서 엄호 · 화력 지원(로켓)을 합니다.',need:null,tg:'fr'},
   ARMOR:{n:'적 기갑부대 공격',ic:'🛡',d:'AH-64 아파치가 헬파이어 대전차 미사일로 적 기갑 · 기계화 부대를 공격합니다.',need:['ah64'],tg:'ay'},
   TRAIN:{n:'훈련 비행',ic:'🎯',d:'기지 남쪽 훈련 공역을 대형으로 비행하고 돌아옵니다.',need:null,tg:null}};
 const HFRONT=[{nm:'서부전선 제1군단',x:-37130,z:-28960},{nm:'중부전선 제5군단',x:-20130,z:-27960},{nm:'동부전선 제3군단',x:-1130,z:-26960}];
@@ -222,7 +222,7 @@ function hfGo(idx,m,ti){const hs=idx.map(i=>HELIS[i]).filter(H=>H&&H.st==='park'
   const cs=HCS[HFN++%HCS.length],F={cs,hs,m,T,ph:'go',t:0,lead:hs[0]};HFL.push(F);
   hs.forEach((H,k)=>{H.HF=F;H.slot=k;H.cs0=H.cs;H.cs=`${cs} ${k+1}`;H.W=null;heliGo(H,k*3);});
   F.lead.W=hRoute(F);F.lead.wi=0;hs.slice(1).forEach(H=>{H.W=[F.lead.W[0]];H.wi=0;});
-  radio('합참의장(나)',`헬기 대대, ${cs} 편대 ${hs.length}기(${[...new Set(hs.map(H=>HELI_NM[H.n]))].join(' · ')}) ${M_.n} 임무 하달${T?` — ${T.nm}`:''}. 시동 걸어라.`);
+  radio('비행단장(나)',`헬기 대대, ${cs} 편대 ${hs.length}기(${[...new Set(hs.map(H=>HELI_NM[H.n]))].join(' · ')}) ${M_.n} 임무 하달${T?` — ${T.nm}`:''}. 시동 걸어라.`);
   setTimeout(()=>radio(`${cs} 1`,`${cs} 편대 임무 수령. 전 기 시동, 대형 이륙한다.`),1800);ordUpd=1;}
 function hRoute(F){const L=F.lead,x=L.x,z=L.z;if(F.m==='TRAIN'){const r=heliRoute(L);return [...r.slice(0,5),[x-300,z+900,150,'split']];}
   const T=F.T,ax=T.x,az=T.z+(F.m==='ARMY'?0:F.m==='ARMOR'?5500:3200);
@@ -308,7 +308,7 @@ function magIgloo(x,fz,title,sub,bg){const earth=M(0x5d6a3e,1,0),con=M(0xa8a59c,
 magIgloo(634,-36,'폭탄고 ③','JDAM · Mk-84 · GBU-57','#7a2a1a');magIgloo(662,-36,'폭탄고 ④','Mk-82 · GBU-12 · GBU-24','#7a2a1a');
 magIgloo(762,-36,'미사일고 ③','AIM-120 · AIM-9','#1f3a5a');magIgloo(790,-36,'미사일고 ④','AGM-65 · AGM-88 · PAC-3','#1f3a5a');
 pave(712,-24,200,22,concMat(200,22),-.0205);   // 이글루 앞 공용 마당 → 수송대대 화물 구역으로 이어짐
-{const t=textPlane('제11 탄약정비중대 · 탄약 저장구역 — 폭발물 1.1급 · 화기 엄금',22,1.2,'#1f3a24','#fff');t.position.set(712,2.2,-11.4);scene.add(t);for(const sx of[-10,10])box(.14,2.2,.14,steelM,712+sx,1.1,-11.5);}
+{const t=textPlane('제7 탄약정비중대 · 탄약 저장구역 — 폭발물 1.1급 · 화기 엄금',22,1.2,'#1f3a24','#fff');t.position.set(712,2.2,-11.4);scene.add(t);for(const sx of[-10,10])box(.14,2.2,.14,steelM,712+sx,1.1,-11.5);}
 
 /* ---- 2026-12-08: 제251수송비행대대 항공화물 터미널 · 화물 적재장 — 창고 · 463L 팔레트 · 컨테이너 · 지게차 · K-로더 · 화물 트럭, 일하는 차량 ---- */
 {const gA=(x,z,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;scene.add(g);return g;};

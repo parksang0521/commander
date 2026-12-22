@@ -1,4 +1,4 @@
-/* ---------- 캠페인: 휴전선 북쪽 적 기지들 + 진행 저장 ----------
+/* ---------- 캠페인: 전선 북쪽 적 기지들 + 진행 저장 ----------
    적 기지는 우리 기지(K-2, 원점) 북쪽(-z) 20~60km에 흩어져 있다. 단순한 모양(상자 · 원기둥)으로만 만든다.
    타격 작전이 성공하면 표적의 남은 전력(HP)이 깎이고, 0이 되면 파괴(검게 그을리고 무너진 모습 + 연기)된다.
    진행 상황은 localStorage 'f15camp'에 저장 → 게임을 다시 켜도 파괴된 기지 · 전과 · 작전 기록이 남는다. */
@@ -7,16 +7,34 @@ const ENTYPE={air:{n:'비행장',hp:200,ic:'✈'},art:{n:'장사정포',hp:100,i
   nav:{n:'해군 기지',hp:150,ic:'⚓'},cmd:{n:'지휘부',hp:130,ic:'🏛'},army:{n:'기갑 부대',hp:120,ic:'🛡'},dep:{n:'보급 창고',hp:100,ic:'📦'},rad:{n:'레이더 기지',hp:70,ic:'📡'}};
 // [id, 이름, 종류, x, z, 효과(msl: 미사일 공습 줄어듦 · air: 적기 침투 줄어듦), 바다 방향(해군: -1 서쪽 · 1 동쪽)]
 const ENEMY=[
-  ['ab1','적 전방 비행장 (태탄)','air',...krXZ(125.25,38.13),'air'],['ab2','북창 비행장','air',...krXZ(125.96,39.5),'air'],['ab3','원산 갈마 비행장','air',...krXZ(127.38,39.1),'air'],['ab4','순천 비행장','air',...krXZ(125.89,39.41),'air'],
-  ['ar1','휴전선 북방 장사정포 갱도 진지','art',...krXZ(126.85,38.25)],['ar2','개성 장사정포 진지','art',...krXZ(126.55,38.0)],['ar3','철원 북방 포병 진지','art',...krXZ(127.3,38.42)],['ar4','서해 해안포 진지 (옹진)','art',...krXZ(125.6,37.86)],
-  ['ml1','240mm 방사포 진지','mlrs',...krXZ(126.4,38.3)],['ml2','300mm 대구경 방사포 진지','mlrs',...krXZ(127.8,38.52)],['ml3','600mm 초대형 방사포 진지','mlrs',...krXZ(126.9,39.0),'msl'],
-  ['ms1','평안북도 산악 미사일 기지','msl',...krXZ(125.2,40.4),'msl'],['ms2','탄도미사일 지하 기지','msl',...krXZ(126.5,40.85),'msl'],['ms3','이동식 발사대(TEL) 집결지','msl',...krXZ(127.2,39.9),'msl'],
-  ['sa1','적 지대공 미사일 기지','sam',...krXZ(126.3,38.7)],['sa2','SA-5 장거리 방공 진지','sam',...krXZ(125.4,39.3)],['sa3','동부 방공 진지','sam',...krXZ(127.9,38.95)],
-  ['nv1','신포 잠수함 기지','nav',...krXZ(128.19,39.98),null,1],['nv2','서해 함대 사령부 (비파곶)','nav',...krXZ(125.0,37.92),null,-1],['nv3','동해 고속정 기지 (장전항)','nav',...krXZ(128.17,38.82),null,1],
-  ['cm1','적 전방 지휘부 지하 벙커','cmd',...krXZ(126.0,39.1)],['cm2','적 전방 지휘소','cmd',...krXZ(126.7,38.5)],
-  ['ay1','기갑사단 주둔지','army',...krXZ(127.6,38.65)],['ay2','기계화 군단 집결지 (사리원)','army',...krXZ(125.75,38.5)],
-  ['dp1','후방 탄약 · 보급 창고','dep',...krXZ(126.5,39.6)],['dp2','유류 저장소','dep',...krXZ(127.55,39.95)],
-  ['rd1','조기경보 레이더 기지','rad',...krXZ(127.5,38.45)],['rd2','산정 레이더 기지','rad',...krXZ(126.3,38.9)]
+  ['ab1','적 전방 비행장 (보르크)','air',-38598,-31735,'air'],
+  ['ab2','카르비크 북 비행장','air',-30561,-51232,'air'],
+  ['ab3','중부 전술 비행장','air',-14488,-45539,'air'],
+  ['ab4','보르나 비행장','air',-31354,-49951,'air'],
+  ['ar1','전선 북방 장사정포 갱도 진지','art',-20487,-33443],
+  ['ar2','서부 장사정포 진지','art',-23883,-29885],
+  ['ar3','중부 포병 진지','art',-15394,-35862],
+  ['ar4','서부 해안포 진지','art',TH_W(-27893)+1800,-27893],
+  ['ml1','240mm 방사포 진지','mlrs',-25581,-34154],
+  ['ml2','300mm 대구경 방사포 진지','mlrs',-9734,-37285],
+  ['ml3','600mm 초대형 방사포 진지','mlrs',-19921,-44116,'msl'],
+  ['ms1','서북부 산악 미사일 기지','msl',-39164,-64039,'msl'],
+  ['ms2','탄도미사일 지하 기지','msl',-24449,-70443,'msl'],
+  ['ms3','이동식 발사대(TEL) 집결지','msl',-16526,-56924,'msl'],
+  ['sa1','적 지대공 미사일 기지','sam',-26713,-39847],
+  ['sa2','장거리 방공 진지','sam',-36900,-48385],
+  ['sa3','동부 방공 진지','sam',-8602,-43405],
+  ['nv1','노르셀 잠수함 기지','nav',TH_E(-58062)-700,-58062,null,1],
+  ['nv2','서부 함대 사령부 (아델 해)','nav',TH_W(-28747)+700,-28747,null,-1],
+  ['nv3','카론 만 고속정 기지','nav',TH_E(-41555)-700,-41555,null,1],
+  ['cm1','적 전방 지휘부 지하 벙커','cmd',-30109,-45539],
+  ['cm2','적 전방 지휘소','cmd',-22185,-37001],
+  ['ay1','기갑사단 주둔지','army',-11998,-39135],
+  ['ay2','기계화 군단 집결지','army',-32938,-37001],
+  ['dp1','후방 탄약 · 보급 창고','dep',-24449,-52655],
+  ['dp2','유류 저장소','dep',-12564,-57636],
+  ['rd1','조기경보 레이더 기지','rad',-13130,-36289],
+  ['rd2','산정 레이더 기지','rad',-26713,-42693]
 ].map(([id,nm,ty,x,z,eff,sea])=>({id,nm,ty,x,z,eff:eff||null,sea:sea||0,max:ENTYPE[ty].hp,hp:ENTYPE[ty].hp,g:null,fx:null}));
 const ENBY={};ENEMY.forEach(e=>ENBY[e.id]=e);
 /* 저장 · 불러오기 */
@@ -24,10 +42,10 @@ let CAMP={v:1,day:1,hp:{},log:[],st:{}},STOCK=null;   // STOCK: 탄약고 재고
 try{const q=JSON.parse(localStorage.getItem(CAMPKEY)||'null');if(q&&q.v===1)CAMP=Object.assign(CAMP,q);}catch(e){}
 for(const e of ENEMY)if(CAMP.hp[e.id]!=null)e.hp=Math.max(0,Math.min(e.max,+CAMP.hp[e.id]||0));
 for(const k of['kill','icp','icpN','hit','opOk','opFail'])if(CAMP.st[k]!=null)WAR[k]=CAMP.st[k];
-function campSave(){CAMP.hp={};for(const e of ENEMY)if(e.hp<e.max)CAMP.hp[e.id]=e.hp;CAMP.st={};for(const k of['kill','icp','icpN','hit','opOk','opFail'])CAMP.st[k]=WAR[k]||0;if(STOCK)CAMP.ammo=Object.assign({},STOCK);CAMP.t=Date.now();
+function campSave(){if(campSave.off)return;CAMP.hp={};for(const e of ENEMY)if(e.hp<e.max)CAMP.hp[e.id]=e.hp;CAMP.st={};for(const k of['kill','icp','icpN','hit','opOk','opFail'])CAMP.st[k]=WAR[k]||0;if(STOCK)CAMP.ammo=Object.assign({},STOCK);CAMP.t=Date.now();
   try{localStorage.setItem(CAMPKEY,JSON.stringify(CAMP));}catch(e){}}
 function campLog(t){CAMP.log.unshift({d:CAMP.day,t});if(CAMP.log.length>40)CAMP.log.length=40;campSave();}
-function campReset(){try{localStorage.removeItem(CAMPKEY);}catch(e){}toast('캠페인 기록을 지웠습니다 — 처음부터 다시 시작합니다');setTimeout(()=>location.reload(),900);}
+function campReset(){campSave.off=1;try{localStorage.removeItem(CAMPKEY);}catch(e){}toast('캠페인 기록을 지웠습니다 — 처음부터 다시 시작합니다');setTimeout(()=>location.reload(),900);}
 addEventListener('pagehide',campSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)campSave();});
 const enAlive=()=>ENEMY.filter(e=>e.hp>0),enDead=()=>ENEMY.filter(e=>e.hp<=0);
 // 작전 표적 목록(지휘 화면의 '표적' 버튼들) = 아직 파괴되지 않은 적 기지
@@ -39,27 +57,27 @@ function campHit(O,mf){const e=O.tgt;if(!e||!e.id||e.hp<=0)return;let dmg=0;
   for(const F of mf)for(const J of F.order)if(J.passes>0)dmg+=J.home&&J.home.big?110:42;
   dmg=Math.round(Math.max(30,dmg)*(.85+Math.random()*.3));if(e.sof){dmg=Math.round(dmg*1.5);e.sof=0;}const was=e.hp;e.hp=Math.max(0,e.hp-dmg);campCraters(e);
   if(e.hp<=0){campRuin(e);campTargets();campLog(`💥 ${e.nm} 완전 파괴 (작전 '${O.code}')`);
-    setTimeout(()=>radioAll('합동참모본부',`${e.nm} 완전 파괴 확인! 적 ${ENTYPE[e.ty].n} 무력화. 남은 적 기지 ${enAlive().length}곳.`),6500);}
+    setTimeout(()=>radioAll('작전사령부',`${e.nm} 완전 파괴 확인! 적 ${ENTYPE[e.ty].n} 무력화. 남은 적 기지 ${enAlive().length}곳.`),6500);}
   else{campLog(`🎯 ${e.nm} 타격 — 남은 전력 ${Math.round(e.hp/e.max*100)}% (작전 '${O.code}')`);
-    setTimeout(()=>radioAll('합동참모본부',`전과 분석 — ${e.nm} 피해 ${Math.round((was-e.hp)/e.max*100)}%, 남은 전력 ${Math.round(e.hp/e.max*100)}%. 재타격이 필요하다.`),6500);}
+    setTimeout(()=>radioAll('작전사령부',`전과 분석 — ${e.nm} 피해 ${Math.round((was-e.hp)/e.max*100)}%, 남은 전력 ${Math.round(e.hp/e.max*100)}%. 재타격이 필요하다.`),6500);}
   campEffects();
-  if(e.eff==='msl')setTimeout(()=>radioAll('합동참모본부','적 미사일 전력 감소 — 미사일 공습 빈도가 줄어들 것이다.'),11000);
-  if(e.eff==='air')setTimeout(()=>radioAll('합동참모본부','적 항공 전력 감소 — 적기 침투 빈도가 줄어들 것이다.'),11000);
-  if(!enAlive().length)setTimeout(()=>radioAll('합동참모본부','🎖 의장님, 휴전선 이북 적 군사기지 전부 무력화! 캠페인 승리입니다!'),15000);}
+  if(e.eff==='msl')setTimeout(()=>radioAll('작전사령부','적 미사일 전력 감소 — 미사일 공습 빈도가 줄어들 것이다.'),11000);
+  if(e.eff==='air')setTimeout(()=>radioAll('작전사령부','적 항공 전력 감소 — 적기 침투 빈도가 줄어들 것이다.'),11000);
+  if(!enAlive().length)setTimeout(()=>radioAll('작전사령부','🎖 단장님, 전선 이북 적 군사기지 전부 무력화! 캠페인 승리입니다!'),15000);}
 function campOpFail(O){campLog(`❌ 작전 '${O.code}' 실패${O.tgt?` — ${O.tgt.nm}`:''}`);}
 /* 날짜: 새벽 6시를 지날 때마다 작전 하루가 지남 */
 let campPrevTOD=TOD,campSaveT=0;
-function campTick(dt){if(!st.playing)return;if(campPrevTOD<6&&TOD>=6&&TOD<7){CAMP.day++;radioAll('합동참모본부',`작전 ${CAMP.day}일차 아침입니다. 남은 적 기지 ${enAlive().length}곳.`);campSave();}campPrevTOD=TOD;
+function campTick(dt){if(!st.playing)return;if(campPrevTOD<6&&TOD>=6&&TOD<7){CAMP.day++;radioAll('작전사령부',`작전 ${CAMP.day}일차 아침입니다. 남은 적 기지 ${enAlive().length}곳.`);campSave();}campPrevTOD=TOD;
   campSaveT+=dt;if(campSaveT>15){campSaveT=0;campSave();}}
 /* 화면에 쓰는 글 */
 function campBar(){return ` │ 🎯 적 기지 파괴 ${enDead().length}/${ENEMY.length} │ 📅 ${CAMP.day}일차`;}
 function campSummary(){const d=enDead().length;let h=`<div class="cur" style="color:#dfe6ec">📅 작전 <b>${CAMP.day}일차</b> · 적 기지 <b style="color:#ff8a76">${d}/${ENEMY.length}</b> 파괴 · 작전 ${WAR.opOk}성공 ${WAR.opFail}실패 · 격추 ${WAR.kill} · 요격 ${WAR.icp}</div>`;
   if(CAMP.log.length)h+=`<div class="cur" style="max-height:120px;overflow:auto">${CAMP.log.slice(0,8).map(l=>`${l.d}일차 · ${l.t}`).join('<br>')}</div>`;
   else h+=`<div class="cur">아직 기록이 없습니다. 지휘(K) → 적 표적 타격으로 북쪽 적 기지를 공격하세요. 진행 상황은 자동 저장됩니다.</div>`;return h;}
-/* ---------- 3D: 북쪽 땅 · 바다 · 휴전선 + 적 기지 모형 ---------- */
+/* ---------- 3D: 북쪽 땅 · 바다 · 전선 + 적 기지 모형 ---------- */
 const EM={con:M(0x86837a,.95,0),dk:M(0x1e2022,.95,0),olive:M(0x4b5434,.85,.1),hill:M(0x56603f,1,0),earth:M(0x6d6048,1,0),steel:M(0x6a7074,.6,.4),
   grey:M(0x6f767c,.7,.3),white:M(0xd8d8d2,.8,0),rw:M(0x37393b,.95,0),char:M(0x1a1817,1,0),crater:M(0x24201c,1,0),pad:M(0x4a4536,1,0)};
-krMountains([[0,0,9500],[KR_ARMY[0],KR_ARMY[1],2600],[KR_JCS[0],KR_JCS[1],1500],...ENEMY.map(e=>[e.x,e.z,2300])]);   // 2026-12-12: 땅 · 바다 · 휴전선은 theater.js(한반도 지도), 여기서는 산만
+krMountains([[0,0,9500],...ENEMY.map(e=>[e.x,e.z,2300])]);   // 2026-12-12: 땅 · 바다 · 전선은 theater.js(한반도 지도), 여기서는 산만
 const eb=(g,w,h,d,m,x,y,z,ry)=>{const b=box(w,h,d,m,x,y,z,g);if(ry)b.rotation.y=ry;return b;};
 const ecyl=(g,a,b,h,m,x,y,z,rx,rz,s=12)=>{const c=cyl(a,b,h,m,s);c.position.set(x,y,z);if(rx)c.rotation.x=rx;if(rz)c.rotation.z=rz;g.add(c);return c;};
 const eJet=(g,x,z,ry)=>{const j=new THREE.Group();j.position.set(x,0,z);j.rotation.y=ry||0;g.add(j);eb(j,1.6,1.6,15,EM.grey,0,1.5,0);eb(j,9,.25,4,EM.grey,0,1.5,-1.5);eb(j,4,.2,2,EM.grey,0,1.6,-6.5);eb(j,.3,3,2.4,EM.grey,0,3,-6.5);};
@@ -111,12 +129,12 @@ function campRuin(e,quiet){if(!e.g||e.ruined)return;e.ruined=true;
 ENEMY.forEach(campBuild);campTargets();campEffects();
 /* ---------- 지도: 전역 보기 · 적 기지 이름표 ---------- */
 const MAPMAX=110000;
-function mapView(th){if(th){[MV.cx,MV.cz]=krXZ(127.75,37.75);MV.h=64000;}else{MV.cx=pos.x;MV.cz=pos.z;MV.h=560;}}
+function mapView(th){if(th){MV.cx=-4000;MV.cz=-34000;MV.h=70000;}else{MV.cx=pos.x;MV.cz=pos.z;MV.h=560;}}
 function campFocus(i){const e=ENEMY[i];if(!e)return;MV.cx=e.x;MV.cz=e.z;MV.h=e.ty==='air'?1700:700;}
-const GEO=KR_GEO;   // 2026-12-12: 한반도 지명 (theater.js)
+const GEO=KR_GEO;   // 가상 전구 지명 (theater.js)
 let campLast='';
 function campLabels(v,W,H,far){const pj=(x,z)=>{v.set(x,0,z).project(mapCam);return Math.abs(v.x)>1.05||Math.abs(v.y)>1.05?null:[(v.x+1)/2*W,(1-v.y)/2*H];};let h='';
-  if(far){for(const [n,x,z] of GEO){const p=pj(x,z);if(p)h+=`<div class="lb geo" style="left:${p[0]}px;top:${p[1]}px">${n}</div>`;}h+=jcBrLabels(pj);}
+  if(far){for(const [n,x,z] of GEO){const p=pj(x,z);if(p)h+=`<div class="lb geo" style="left:${p[0]}px;top:${p[1]}px">${n}</div>`;}}
   ENEMY.forEach((e,i)=>{const p=pj(e.x,e.z);if(!p)return;const dead=e.hp<=0;
     h+=`<div class="lb en${dead?' dead':''}" data-e="${i}" style="left:${p[0]}px;top:${p[1]-(far?0:40)}px">${ENTYPE[e.ty].ic} ${e.nm}${dead?' · 파괴됨':e.hp<e.max?` · ${Math.round(e.hp/e.max*100)}%`:''}</div>`;});
   const s=`📅 <b>${CAMP.day}일차</b> · 적 기지 <b>${enDead().length}/${ENEMY.length}</b> 파괴 · 작전 ${WAR.opOk}성공 ${WAR.opFail}실패<br><span style="color:#9fb0bd">빨간 이름표를 누르면 그 적 기지를 가까이 봅니다. 공격은 지휘(K) → 적 표적 타격.</span>`;

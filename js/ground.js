@@ -85,7 +85,7 @@ function bombTrailer(k){const g=G(0,0);box(1.5,.12,3.6,vM.oliveD,0,.55,0,g);box(
 function crewVan(){const g=G(0,0);box(2.0,1.75,5.0,vM.white,0,1.35,0,g);box(1.96,.6,1.2,vM.white,0,.75,2.9,g);
   const ws=new THREE.Mesh(new THREE.PlaneGeometry(1.75,.75),vM.glass);ws.position.set(0,1.85,2.51);ws.rotation.x=-.35;g.add(ws);
   for(const sd of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.6),vM.glass);w.position.set(sd*1.01,1.75,-.1);w.rotation.y=sd*PI/2;g.add(w);
-    box(.02,.16,4.9,vM.blue,sd*1.01,1.15,0,g);const t=textPlane('대한민국 공군',1.8,.32,'#dfe2e2','#1f4f8f');t.position.set(sd*1.015,1.42,.6);t.rotation.y=sd*PI/2;g.add(t);box(.2,.12,.05,vM.light,sd*.7,.85,3.51,g);}
+    box(.02,.16,4.9,vM.blue,sd*1.01,1.15,0,g);const t=textPlane('제7전술비행단',1.8,.32,'#dfe2e2','#1f4f8f');t.position.set(sd*1.015,1.42,.6);t.rotation.y=sd*PI/2;g.add(t);box(.2,.12,.05,vM.light,sd*.7,.85,3.51,g);}
   for(const z of[1.7,-1.6]){vWheel(g,-.9,z,.38,.25);vWheel(g,.9,z,.38,.25);}
   box(2.06,.24,.22,vX.rub,0,.5,3.55,g);box(2.06,.24,.2,vX.rub,0,.6,-2.55,g);for(const sd of[-1,1])box(.34,.16,.04,vX.lens,sd*.68,.95,3.515,g);const gr=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.28),vX.grill);gr.position.set(0,.9,3.511);g.add(gr);
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(.52,.13),vX.plate);pl.position.set(0,.5,3.67);g.add(pl);const pl2=pl.clone();pl2.position.set(0,.95,-2.52);pl2.rotation.y=PI;g.add(pl2);
@@ -204,7 +204,7 @@ shiftBlk(683,55,()=>{building(558.5,20,19,12,18,6,3);building(611,20,80,9,18,26,
     extBoxes.push([X0,X1,Z0,Z1]);
     box(6,22,6,wallM,X0+4,11,Z0-4);box(6.4,.5,6.4,redM,X0+4,22.2,Z0-4);for(let k=1;k<6;k++)box(1.2,1.4,.1,M(0x2a3a4a,.2,.6),X0+4,k*3.6,Z0-7.05);   // 훈련탑
     const s0=textPlane('119',3,1.6,'#b52a20','#fff');s0.position.set(X0+4,19,Z0-1+.03);scene.add(s0);}
-  const s1=textPlane('제11전투비행단 소방대 · FIRE RESCUE',24,1.6,'#b52a20','#fff');s1.position.set(520.5,8.6,29.06);scene.add(s1);
+  const s1=textPlane('제7전술비행단 소방대 · FIRE RESCUE',24,1.6,'#b52a20','#fff');s1.position.set(520.5,8.6,29.06);scene.add(s1);
   const s2=textPlane('공병대대 · CIVIL ENGINEER',20,1.5,'#3a4a2a','#f2c230');s2.position.set(611,7.6,29.06);scene.add(s2);
   for(const [x,z,r] of[[608,48,3.5],[616,56,2.6]]){const m=new THREE.Mesh(new THREE.ConeGeometry(r,r*.8,14),M(0x9a8a68,1,0));m.position.set(x,r*.4,z);m.receiveShadow=m.castShadow=true;scene.add(m);}
   for(let i=0;i<4;i++)box(3,.12,1.6,vM.steel,600,.06+i*.13,62);
@@ -293,7 +293,7 @@ function c5Galaxy(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rota
   // 위층(병력 수송칸) 작은 창 · 앞 출입문 · 글씨 · 국적 표지
   for(const sd of[-1,1]){for(let i=0;i<7;i++){const zz=-4-i*2.1,y=8.4,px=surf(zz,y,sd);const wp=new THREE.Mesh(new THREE.CircleGeometry(.2,12),C.glass);wp.position.set(px+sd*.03,y,zz);wp.rotation.y=sd*PI/2;g.add(wp);}
     {const zz=22.5,px=surf(zz,4.3,sd);const dr=box(.06,2.1,1.1,C.dark,px,4.1,zz,g);}
-    const tx=canvasTex(1024,128,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(50,54,58,.9)';q.font='bold 92px sans-serif';q.textAlign='center';q.fillText('U.S. AIR FORCE',w/2,96);});
+    const tx=canvasTex(1024,128,(q,w,h)=>{q.clearRect(0,0,w,h);q.fillStyle='rgba(50,54,58,.9)';q.font='bold 92px sans-serif';q.textAlign='center';q.fillText('AIR MOBILITY WING',w/2,96);});
     const tp=new THREE.Mesh(new THREE.PlaneGeometry(12,1.5),decalM(tx));tp.position.set(sd*(surf(15,7.6,1)+.05),7.6,15);tp.rotation.y=sd*PI/2;g.add(tp);
     const st=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.3),insTex('uslow'));st.position.set(sd*(surf(-19,7.2,1)+.06),7.2,-19);st.rotation.y=sd*PI/2;g.add(st);}
   // 날개 (고익 · 후퇴각 28° · 하반각 5.5°) + 플랩 트랙 페어링 + 날개 끝 항법등

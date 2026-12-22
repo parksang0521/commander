@@ -264,22 +264,20 @@ function retint(n,root){root.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.m
   if(m.map)m.envMapIntensity=.7;if(m.transparent)glassUp(m,n==="f22"||n==="f35");});});}
 // 캐노피 유리: 하늘이 비치는 강한 반사 + 살짝 짙은 색. F-22 · F-35는 실제처럼 금빛(레이더 반사 줄이는 금속 코팅) 틴트
 function glassUp(m,gold){const c=m.color;if(!(c.r+c.g+c.b<.35&&m.roughness<.12))return;m.color.set(gold?0x150f04:0x0b1216);m.roughness=.03;m.metalness=gold?.45:.25;m.envMapIntensity=gold?2.2:2.2;m.opacity=Math.max(m.opacity,gold?.82:.5);m.needsUpdate=true;}
-// 국적 마크: 태극 원형(대한민국 공군) · 성조 휘장(미 공군, 저시인성 회색)
+// 국적 마크: 가상 휘장(원형) — 저시인성(low)은 회색
 const INS={};
-function insTex(k){if(INS[k])return INS[k];const low=/low/.test(k),us=/^us/.test(k);
-  const t=canvasTex(us?512:256,us?220:256,(q,w,h)=>{q.clearRect(0,0,w,h);
-    if(us){const cx=w/2,cy=h/2,r=h*.42,ink=low?'rgba(70,74,78,.85)':'#22306b',lt=low?'rgba(150,154,158,.8)':'#fff';q.fillStyle=ink;q.fillRect(cx-r*2.05,cy-r*.52,r*4.1,r*1.04);q.fillStyle=lt;q.fillRect(cx-r*1.95,cy-r*.42,r*3.9,r*.84);
-      if(!low){q.fillStyle='#b22234';q.fillRect(cx-r*1.95,cy-r*.12,r*3.9,r*.24);}q.fillStyle=ink;q.beginPath();q.arc(cx,cy,r,0,PI*2);q.fill();q.fillStyle=lt;starP(q,cx,cy,r*.92);return;}
-    const cx=w/2,cy=h/2,R=w*.48;q.fillStyle=low?'rgba(64,68,72,.85)':'#1c2f6e';q.beginPath();q.arc(cx,cy,R,0,PI*2);q.fill();q.fillStyle=low?'rgba(150,154,158,.85)':'#fff';q.beginPath();q.arc(cx,cy,R*.8,0,PI*2);q.fill();
-    const r=R*.62,red=low?'rgba(92,96,100,.9)':'#c60c30',blu=low?'rgba(52,56,60,.9)':'#003478';q.save();q.translate(cx,cy);q.rotate(Math.atan2(2,3));
-    q.fillStyle=red;q.beginPath();q.arc(0,0,r,PI,0);q.fill();q.fillStyle=blu;q.beginPath();q.arc(0,0,r,0,PI);q.fill();q.fillStyle=red;q.beginPath();q.arc(-r/2,0,r/2,0,PI*2);q.fill();q.fillStyle=blu;q.beginPath();q.arc(r/2,0,r/2,0,PI*2);q.fill();q.restore();});
+function insTex(k){if(INS[k])return INS[k];const low=/low/.test(k);   // 2026-12-22: 모든 기체 공통 가상 휘장 — 원 · 흰 테 · 8각 별
+  const t=canvasTex(256,256,(q,w,h)=>{q.clearRect(0,0,w,h);const cx=w/2,cy=h/2,R=w*.48;
+    q.fillStyle=low?'rgba(64,68,72,.85)':'#1f3a5c';q.beginPath();q.arc(cx,cy,R,0,PI*2);q.fill();q.fillStyle=low?'rgba(150,154,158,.85)':'#e9eef2';q.beginPath();q.arc(cx,cy,R*.8,0,PI*2);q.fill();
+    q.fillStyle=low?'rgba(70,74,78,.9)':'#1f3a5c';q.beginPath();q.arc(cx,cy,R*.66,0,PI*2);q.fill();
+    const r=R*.56;q.fillStyle=low?'rgba(160,164,168,.9)':'#e0b545';q.beginPath();for(let i=0;i<16;i++){const a=-PI/2+i*PI/8,rr=i%2?r*.4:r*(i%4?.68:1);q.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}q.closePath();q.fill();});
   return INS[k]=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,roughness:.62,metalness:.1});}
 // 기종별 기본 마크(모든 같은 기종에 공통): 미군기(F-22 · 폭격기 · 수송기)는 미 공군 성조 휘장, F-16(남쪽 쌍둥이 격납고 = 한국 공군)은 태극 원형.
 // F-35는 소속이 섞여 있어(동쪽 차양 = 미군, 남쪽 엄체호 · 남쪽 알러트 = 한국 공군) 기체마다 따로 붙임(insPut)
 const INS_OF={f22:'uslow',b52:'uslow',b1b:'uslow',b2:'uslow',c17:'uslow',f16:'rok',c130:'uslow'};
 const INS_CAP={f22:.62,f35:.6,f16:.62,b52:1.25,b1b:1.05,b2:1.1,c17:1.3,c130:1.1};   // 마크 세로 크기 상한(m) — 예전보다 훨씬 작게
 const INSP={};   // 기종별 마크 자리(기체 기준 좌표): 한 번 계산해 두고 기체마다 붙일 때 씀
-function insPut(node,n,k){const L=INSP[n];if(!L||!k)return;for(const q of L){const us=/^us/.test(k);if(us&&q.s<0)continue;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(us?q.h*2.3:q.h,q.h),insTex(k));
+function insPut(node,n,k){const L=INSP[n];if(!L||!k)return;for(const q of L){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(q.h,q.h),insTex(k));
     mesh.position.copy(q.p);mesh.quaternion.copy(q.q);mesh.userData.ins=1;mesh.castShadow=false;mesh.receiveShadow=true;node.add(mesh);}}
 function addInsignia(n,node){if(!INS_OF[n]&&n!=='f35')return;node.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(node.matrixWorld).invert(),bb=new THREE.Box3(),tb=new THREE.Box3(),m4=new THREE.Matrix4();
   node.traverse(o=>{if(o.isMesh&&o.visible!==false){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tb.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,o.matrixWorld));bb.union(tb);}});

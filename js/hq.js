@@ -1,13 +1,14 @@
-/* ---------- 작전본부 · 합참의장실 (게임 시작 위치) — 합참의장 대장 ★★★★ ---------- */
+/* ---------- 작전본부 · 비행단장실 (게임 시작 위치) — 비행단장 소장 ★★ ---------- */
 const HQ={x:-146,z:6};   // 비행단 본부: 제102전투비행대대 본부 바로 서쪽, 나란히 (둘 다 남쪽 활주로를 봄)
 let hqBoard=null;
-const taegukTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#fff';q.fillRect(0,0,w,h);q.save();q.translate(w/2,h/2);q.rotate(Math.atan2(2,3));q.fillStyle='#c60c30';q.beginPath();q.arc(0,0,h/4,PI,0);q.fill();q.fillStyle='#003478';q.beginPath();q.arc(0,0,h/4,0,PI);q.fill();
-  q.fillStyle='#c60c30';q.beginPath();q.arc(-h/8,0,h/8,0,PI*2);q.fill();q.fillStyle='#003478';q.beginPath();q.arc(h/8,0,h/8,0,PI*2);q.fill();q.restore();
-  q.fillStyle='#000';const tri=(cx,cy,ang,pat)=>{q.save();q.translate(cx,cy);q.rotate(ang);pat.forEach((b,i)=>{const y=(i-1)*13;if(b)q.fillRect(-22,y-4,44,8);else{q.fillRect(-22,y-4,19,8);q.fillRect(3,y-4,19,8);}});q.restore();};
-  tri(w/2-95,h/2-62,-Math.atan2(2,3)+PI/2,[1,1,1]);tri(w/2+95,h/2+62,-Math.atan2(2,3)+PI/2,[0,0,0]);tri(w/2+95,h/2-62,Math.atan2(2,3)+PI/2,[0,1,0]);tri(w/2-95,h/2+62,Math.atan2(2,3)+PI/2,[1,0,1]);});
+// 2026-12-22: 국기 = 지어낸 나라 깃발 (짙은 청색 바탕 · 흰 사선 · 금빛 8각 별) — 실제 나라와 상관없음
+function natFlagDraw(q,w,h){q.fillStyle='#1f3a5c';q.fillRect(0,0,w,h);q.fillStyle='#e9eef2';q.beginPath();q.moveTo(0,h);q.lineTo(w*.18,h);q.lineTo(w,h*.22);q.lineTo(w,0);q.lineTo(w*.82,0);q.lineTo(0,h*.78);q.closePath();q.fill();
+  q.fillStyle='#8f2d2d';q.beginPath();q.moveTo(0,h);q.lineTo(w*.07,h);q.lineTo(w,h*.09);q.lineTo(w,0);q.lineTo(w*.93,0);q.lineTo(0,h*.91);q.closePath();q.fill();
+  const cx=w*.22,cy=h*.3,r=h*.2;q.fillStyle='#e0b545';q.beginPath();for(let i=0;i<16;i++){const a=-PI/2+i*PI/8,rr=i%2?r*.42:r*(i%4?.7:1);q.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}q.closePath();q.fill();}
+const natFlagTex=()=>canvasTex(300,200,natFlagDraw);
 const starP=(q,cx,cy,r)=>{q.beginPath();for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,rr=i%2?r*.42:r;q.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}q.closePath();q.fill();};
-// 장성기: 빨간 바탕에 흰 별 넷 (대장 · 합참의장)
-const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRect(0,0,w,h);q.fillStyle='#e7c24a';q.fillRect(0,0,w,8);q.fillRect(0,h-8,w,8);q.fillStyle='#fff';for(const dx of[-99,-33,33,99])starP(q,w/2+dx,h/2,28);});
+// 장성기: 빨간 바탕에 흰 별 둘 (소장 · 비행단장)
+const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRect(0,0,w,h);q.fillStyle='#e7c24a';q.fillRect(0,0,w,8);q.fillRect(0,h-8,w,8);q.fillStyle='#fff';for(const dx of[-52,52])starP(q,w/2+dx,h/2,34);});
 {const X=HQ.x,Z=HQ.z,W2=14,D2=6,H=4.2,T=.3;
   const wallM=M(0xd9d2c4,.85,0),inM=M(0xd8cfbd,.92,0),woodM=M(0x6b4528,.5,.05),darkW=M(0x3a2514,.45,.05),floorM=M(0x7d5d3e,.55,0,{map:canvasTex(256,256,(g,w,h)=>{for(let i=0;i<16;i++){const v=110+(Math.random()*30|0);g.fillStyle=`rgb(${v+20},${v-10},${v-40})`;g.fillRect(0,i*16,w,15);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(Math.random()*w,i*16,2,16);}},[4,4])}),
     carpetM=M(0x1d3152,.95,0),tileM=M(0xcfcac0,.4,.05),glassM=new THREE.MeshStandardMaterial({color:0xa9cde0,roughness:.05,metalness:.5,transparent:true,opacity:.25,side:THREE.DoubleSide}),
@@ -36,21 +37,21 @@ const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRec
   solid(.03,.05,2.8,goldM,dx+.6,.73,Z,false);
   const ch=new THREE.Group();ch.position.set(X-10.9,0,Z);scene.add(ch);box(.62,.12,.62,leatherM,0,.5,0,ch);box(.14,.95,.66,leatherM,-.32,1.02,0,ch);box(.06,.45,.06,stl,0,.25,0,ch);box(.6,.04,.06,stl,0,.03,0,ch);box(.06,.04,.6,stl,0,.03,0,ch);
   // 모니터 · 키보드(지휘 통제 단말기) · 빨간 비상 전화 · 명패
-  const scr=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#0b1f33';g.fillRect(0,0,w,h);g.fillStyle='#3fa9ff';g.font='bold 18px sans-serif';g.fillText('C4I 지휘통제체계',12,26);g.fillStyle='#8fd3ff';g.font='14px sans-serif';['합참 작전 현황','편대 편성 · 출격 · 귀환','알러트 대기: 4개 편대'].forEach((s,i)=>g.fillText(s,14,58+i*26));g.strokeStyle='#3fa9ff';g.strokeRect(6,6,w-12,h-12);});
+  const scr=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#0b1f33';g.fillRect(0,0,w,h);g.fillStyle='#3fa9ff';g.font='bold 18px sans-serif';g.fillText('C4I 지휘통제체계',12,26);g.fillStyle='#8fd3ff';g.font='14px sans-serif';['상급 사령부 명령','편대 편성 · 출격 · 귀환','알러트 대기: 4개 편대'].forEach((s,i)=>g.fillText(s,14,58+i*26));g.strokeStyle='#3fa9ff';g.strokeRect(6,6,w-12,h-12);});
   const mz=Z+.95;box(.05,.5,.8,blk,dx-.1,1.1,mz);const mon=plane(.74,.44,new THREE.MeshBasicMaterial({map:scr,toneMapped:false}),dx-.13,1.1,mz,-PI/2);box(.05,.3,.05,blk,dx-.06,.88,mz);
   box(.22,.02,.5,blk,dx-.05,.8,Z+.3);
   box(.24,.08,.18,M(0xb3121b,.35,.2),dx-.1,.83,Z-.95);box(.06,.05,.2,M(0x8e0d14,.35,.2),dx-.1,.9,Z-.95);
-  const npT=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';for(const sx of[28,60,92,124])starP(g,sx,64,16);g.font='bold 40px sans-serif';g.fillText('합참의장 · 대장',156,60);g.font='24px sans-serif';g.fillStyle='#cfd8e0';g.fillText('합동참모본부',158,100);});
+  const npT=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';for(const sx of[40,84])starP(g,sx,64,18);g.font='bold 40px sans-serif';g.fillText('비행단장 · 소장',120,60);g.font='24px sans-serif';g.fillStyle='#cfd8e0';g.fillText('제7전술비행단',122,100);});
   const np=plane(.7,.18,new THREE.MeshBasicMaterial({map:npT}),dx+.42,.88,Z-.5,PI/2);np.rotation.x=0;box(.06,.16,.7,goldM,dx+.38,.86,Z-.5);
   for(let i=0;i<3;i++)box(.22,.03,.3,M([0xf3f0e7,0xdcd6c6,0x9bb5d0][i],.9,0),dx-.25,.8+i*.03,Z-.35-i*.04);
   HQ.desk={kind:'hqdesk',pos:new THREE.Vector3(dx-.1,1,Z+.6)};HQ.phone={kind:'hqphone',pos:new THREE.Vector3(dx-.1,.95,Z-.95)};
-  // 뒤쪽 벽: 태극기 · 장성기(★★★★) · 비행단 문장
-  for(const [z,tx] of[[Z+1.9,taegukTex()],[Z-1.9,twoStarTex()]]){const p=cyl(.03,.03,2.7,goldM,8);p.position.set(xw+.7,1.35,z);scene.add(p);const tp=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),goldM);tp.position.set(xw+.7,2.72,z);scene.add(tp);
+  // 뒤쪽 벽: 국기 · 장성기(★★) · 비행단 문장
+  for(const [z,tx] of[[Z+1.9,natFlagTex()],[Z-1.9,twoStarTex()]]){const p=cyl(.03,.03,2.7,goldM,8);p.position.set(xw+.7,1.35,z);scene.add(p);const tp=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),goldM);tp.position.set(xw+.7,2.72,z);scene.add(tp);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1,8,1),new THREE.MeshStandardMaterial({map:tx,side:THREE.DoubleSide,roughness:.85}));f.position.set(xw+.72,2.05,z+(z<Z?.78:-.78));f.rotation.y=PI/2;if(z<Z)f.scale.x=-1;scene.add(f);
     const ps=f.geometry.attributes.position;for(let i=0;i<ps.count;i++)ps.setZ(i,Math.sin(ps.getX(i)*5)*.05);ps.needsUpdate=true;solid(.4,.06,.4,goldM,xw+.7,.03,z,false);}
   const emT=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#0f2340';g.beginPath();g.arc(w/2,h/2,240,0,PI*2);g.fill();g.strokeStyle='#d6ad45';g.lineWidth=14;g.stroke();
     g.fillStyle='#d6ad45';g.beginPath();g.moveTo(w/2,120);g.lineTo(w/2+40,250);g.lineTo(w/2+190,300);g.lineTo(w/2+40,300);g.lineTo(w/2+70,390);g.lineTo(w/2,350);g.lineTo(w/2-70,390);g.lineTo(w/2-40,300);g.lineTo(w/2-190,300);g.lineTo(w/2-40,250);g.closePath();g.fill();
-    g.fillStyle='#fff';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('제11전투비행단',w/2,450);g.font='bold 28px sans-serif';g.fillText('11th FIGHTER WING',w/2,96);});
+    g.fillStyle='#fff';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('제7전술비행단',w/2,450);g.font='bold 28px sans-serif';g.fillText('7th TACTICAL WING',w/2,96);});
   plane(1.6,1.6,new THREE.MeshStandardMaterial({map:emT,roughness:.5}),xw+.03,2.6,Z,PI/2);
   // 작전 상황판 (북쪽 벽, 실시간)
   const bc=document.createElement('canvas');bc.width=1024;bc.height=448;const bt=new THREE.CanvasTexture(bc);bt.encoding=THREE.sRGBEncoding;
@@ -70,11 +71,11 @@ const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRec
   clk.position.set(xp-.01,3.2,Z+3.4);clk.rotation.y=-PI/2;scene.add(clk);
   // 로비: 안내 데스크 · 비행단 표어
   solid(3,1.05,.7,woodM,X+8.2,.53,Z-3.2,true);solid(3.1,.05,.8,darkW,X+8.2,1.07,Z-3.2,false);
-  plane(7,1.2,new THREE.MeshBasicMaterial({map:canvasTex(1024,176,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';g.font='bold 74px sans-serif';g.textAlign='center';g.fillText('제11전투비행단 본부',w/2,82);g.fillStyle='#cfd8e0';g.font='bold 44px sans-serif';g.fillText('영공 수호 · 필승 공군',w/2,146);})}),X+8.2,2.8,zb+.04,0);
-  plane(1.3,.5,new THREE.MeshBasicMaterial({map:canvasTex(256,96,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('합참의장실 ★★★★',w/2,62);})}),xp+.22,2.9,Z,PI/2);
+  plane(7,1.2,new THREE.MeshBasicMaterial({map:canvasTex(1024,176,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';g.font='bold 74px sans-serif';g.textAlign='center';g.fillText('제7전술비행단 본부',w/2,82);g.fillStyle='#cfd8e0';g.font='bold 44px sans-serif';g.fillText('영공 수호 · 필승 공군',w/2,146);})}),X+8.2,2.8,zb+.04,0);
+  plane(1.3,.5,new THREE.MeshBasicMaterial({map:canvasTex(256,96,(g,w,h)=>{g.fillStyle='#14233a';g.fillRect(0,0,w,h);g.fillStyle='#e9c75a';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('비행단장실 ★★',w/2,62);})}),xp+.22,2.9,Z,PI/2);
   // 바깥: 현판 · 국기 게양대
-  {const t=textPlane('제11전투비행단 본부',10,1.3,'#14233a','#fff');t.position.set(X+8.2,3.45,zf+T+.02);scene.add(t);}
-  for(const [fx,tx] of[[X-4,taegukTex()],[X,twoStarTex()]]){const pole=cyl(.07,.09,10,stl,8);pole.position.set(fx,5,zf+8);scene.add(pole);
+  {const t=textPlane('제7전술비행단 본부',10,1.3,'#14233a','#fff');t.position.set(X+8.2,3.45,zf+T+.02);scene.add(t);}
+  for(const [fx,tx] of[[X-4,natFlagTex()],[X,twoStarTex()]]){const pole=cyl(.07,.09,10,stl,8);pole.position.set(fx,5,zf+8);scene.add(pole);
     const fl=new THREE.Mesh(new THREE.PlaneGeometry(3,2,10,1),new THREE.MeshStandardMaterial({map:tx,side:THREE.DoubleSide,roughness:.8}));fl.position.set(fx+1.55,8.8,zf+8);scene.add(fl);FLAGS.push(fl);}
   pave(X+8.2,zf+7,3,14,M(0xbdb7aa,.85,0),.012);
   // 웅장한 외관: 본관 2·3층 + 중앙 탑(문장) + 좌우 날개동 + 정문 포치(흰 기둥) + 앞 광장 (제102전투비행대대 본부와 마주봄)
@@ -83,7 +84,7 @@ const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRec
     solid(W0,UH,D0,[um,um,rm,rm,um,um],X,H+.25+UH/2,Z,false);solid(W0+1.6,.7,D0+1.6,rm,X,H+.25+UH+.2,Z,false);solid(W0+.8,.35,D0+.8,cm,X,H+.3,Z,false);
     const TW=11,TH=8;solid(TW,TH,D0+.4,[um,um,rm,rm,um,um],X+8.2,H+.25+UH+TH/2,Z,false);solid(TW+1.4,.8,D0+1.8,rm,X+8.2,H+UH+TH+.6,Z,false);
     for(const sz of[1,-1])plane(5.2,5.2,new THREE.MeshStandardMaterial({map:emT,roughness:.5}),X+8.2,H+UH+TH/2+.4,Z+sz*(D0/2+.22),sz>0?0:PI);
-    {const fp=cyl(.08,.1,7,stl,8);fp.position.set(X+8.2,H+UH+TH+4.4,Z);scene.add(fp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(3,2,10,1),new THREE.MeshStandardMaterial({map:taegukTex(),side:THREE.DoubleSide,roughness:.8}));fl.position.set(X+9.75,H+UH+TH+6.6,Z);scene.add(fl);FLAGS.push(fl);}
+    {const fp=cyl(.08,.1,7,stl,8);fp.position.set(X+8.2,H+UH+TH+4.4,Z);scene.add(fp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(3,2,10,1),new THREE.MeshStandardMaterial({map:natFlagTex(),side:THREE.DoubleSide,roughness:.8}));fl.position.set(X+9.75,H+UH+TH+6.6,Z);scene.add(fl);FLAGS.push(fl);}
     bldg(X-26,Z+.5,22,15,3,0,'비행단 본부 · 작전처',0xddd6c8);bldg(X+26,Z+.5,22,15,3,0,'비행단 본부 · 정보통신처',0xddd6c8);
     // 정문 포치: 지붕 슬래브 + 흰 원기둥 4개 + 계단
     solid(11,.55,6.4,cm,X+8.2,5.4,zf+T+3.2,false);solid(11.6,.3,7,rm,X+8.2,5.8,zf+T+3.2,false);
@@ -98,7 +99,7 @@ const twoStarTex=()=>canvasTex(300,200,(q,w,h)=>{q.fillStyle='#b5161e';q.fillRec
 // 상황판: 편대 상태 · 돌발상황을 1초마다 다시 그림
 function hqBoardTick(now){if(!hqBoard||now-hqBoard.t<1000)return;if(Math.hypot(camera.position.x-HQ.x,camera.position.z-HQ.z)>45)return;hqBoard.t=now;
   const g=hqBoard.c.getContext('2d'),w=1024,h=448;g.fillStyle='#061420';g.fillRect(0,0,w,h);g.strokeStyle='#2a6a9a';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8);
-  g.fillStyle='#e9c75a';g.font='bold 34px sans-serif';g.fillText('작전 상황판 · 제11전투비행단',24,48);const d=new Date();g.fillStyle='#8fd3ff';g.font='bold 26px monospace';g.textAlign='right';g.fillText(`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`,w-24,46);g.textAlign='left';
+  g.fillStyle='#e9c75a';g.font='bold 34px sans-serif';g.fillText('작전 상황판 · 제7전술비행단',24,48);const d=new Date();g.fillStyle='#8fd3ff';g.font='bold 26px monospace';g.textAlign='right';g.fillText(`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`,w-24,46);g.textAlign='left';
   let y=96;const E=EV.cur;
   if(E){g.fillStyle=Math.floor(now/500)%2?'#ff4a3a':'#7a1a14';g.fillRect(16,y-30,w-32,42);g.fillStyle='#fff';g.font='bold 26px sans-serif';g.fillText(`🚨 ${E.t} — ${E.st==='wait'?`비상출격 명령 대기 (${Math.max(0,Math.ceil(E.left))}초)`:'알러트 편대 대응 중'}`,28,y);y+=48;}
   else{g.fillStyle='#4fd18b';g.font='bold 24px sans-serif';g.fillText(`● 영공 이상 없음 · 돌발상황 대응 ${EV.ok}건 성공 / ${EV.miss}건 실패`,28,y);y+=44;}
@@ -132,11 +133,11 @@ function maybeReady(){if(!jetOK||!(fleetOK||fleetFail)||ready)return;
   if(TPL.MK82)cart('MK82',-5.5,-15.5);if(TPL.MK84)cart('MK84',5.5,-15.5);
   // 모든 F-15K = 07호 엄체호 기체(고정밀)와 똑같은 외형. 멀리 있을 때만 가벼운 모델로 바꿔 그려서 속도 유지
   {const af=(jetRoot.getObjectByName('F-15E')||jetRoot).getObjectByName('airframe');if(af){const L=new THREE.LOD(),hi=af.clone(true),lo=lodTpl.clone(true);hi.visible=lo.visible=true;L.addLevel(hi,0);L.addLevel(lo,LOWDEV?140:260);L.visible=false;F15T=L;}}
-  placeFleet(F15T||lodTpl,fleetRoot);try{nvJets();}catch(e){console.warn(e);}   // 2026-12-12: 항모 함재기
+  placeFleet(F15T||lodTpl,fleetRoot);
   regAir('f15e',jetRoot);
   rot07();setTimeout(captureEnv,200);
   try{renderer.compile(scene,camera);}catch(e){}   // 2026-12-12: 모든 셰이더를 로딩 중에 미리 만듦 (각 군 기지로 처음 이동할 때 멈춤 방지)
-  ready=true; $('go').textContent='작전지휘실 입실'; autoStart();
+  ready=true; $('go').textContent='비행단장실 입실'; autoStart();
 }
 function rot07(){const G=new THREE.Group();G.rotation.y=R07;G.position.z=DZ07;const skip=new Set([camera]);UNITS.forEach(U=>skip.add(U.J.g));FLIGHTS.forEach(F=>F.jets.forEach(J=>skip.add(J.g)));VEH.forEach(v=>skip.add(v.g));Object.values(GHOSTT).forEach(g=>skip.add(g));
   const bb=new THREE.Box3(),sz=new THREE.Vector3(),m4=new THREE.Matrix4(),p=new THREE.Vector3();

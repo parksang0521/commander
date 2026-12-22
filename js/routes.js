@@ -161,7 +161,7 @@ const MIS={CAP:{n:'전투초계비행 (CAP)',s:'CAP',load:{f15e:'AA',f22:'AA',f3
   TESC:{n:'수송기 호위',s:'수송기 호위',load:{f15e:'AA',f22:'AA',f35:'AA'},bingo:2400},
   RECON:{n:'전술 정찰 (사진 정찰)',s:'전술 정찰',load:{f15e:'TR',f35:'AA'},bingo:1700},
   AAR:{n:'공중급유 훈련 (KC-330)',s:'공중급유 훈련',load:{f15e:'AA',f22:'AA',f35:'AA'},bingo:1500},
-  MAR:{n:'해상 초계 (동해)',s:'해상 초계',load:{f15e:'AG',f35:'AG',f22:'AA'},bingo:1800},
+  MAR:{n:'해상 초계 (카론 만)',s:'해상 초계',load:{f15e:'AG',f35:'AG',f22:'AA'},bingo:1800},
   TRN:{n:'수송 임무',s:'화물 수송',bingo:9000},TNK:{n:'공중급유 지원 (KC-330 급유 궤도)',s:'공중급유 지원',bingo:7000},
   CAPR:{n:'CAP 공중급유 (초계기 연료 보급)',s:'CAP 공중급유',bingo:7600},
   STRIKE:{n:'실전 타격 (작전 표적)',s:'실전 타격',load:{f15e:'AG',f35:'AG'},bingo:2600},

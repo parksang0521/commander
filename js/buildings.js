@@ -95,7 +95,7 @@ const TWR={x:-50,z:36};   // 관제탑: 제102전투비행대대 본부 바로 �
   window.towerBeacon=new THREE.Group();towerBeacon.position.set(x,37,z);scene.add(towerBeacon);
   const bG=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),glow(0x37ff6a,6)),bW=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),glow(0xffffff,6));bG.position.x=.5;bW.position.x=-.5;towerBeacon.add(bG,bW);}
 building(860,-30,60,10,20,20,3);   // 2026-12-10: 정비고 동쪽 가로 건물(640,20) 삭제
-// 정비고 (제11정비대대 항공기 종합정비고): 철골 문형 프레임 + 골강판 벽 · 낮은 박공지붕(채광 띠) · 8짝 대형 미닫이 문(양쪽으로 겹쳐 열림) · 동쪽 2층 정비 지원동
+// 정비고 (제7정비대대 항공기 종합정비고): 철골 문형 프레임 + 골강판 벽 · 낮은 박공지붕(채광 띠) · 8짝 대형 미닫이 문(양쪽으로 겹쳐 열림) · 동쪽 2층 정비 지원동
 // 안쪽: 에폭시 바닥 · 유도선 · 천장 크레인 · 고천장 조명 · 정비 작업대 · 공구함 · 엔진 거치대 / 앞마당은 큰 주기장 · 동쪽 순환 유도로 · 소방대 앞 콘크리트로 이어짐
 {const x=514,z=-34,w=188,d=68,H=16,rid=3.6,zf=z+d/2,zb=z-d/2,x0=x-w/2,x1=x+w/2;
   const corr=(base,hl)=>canvasTex(256,256,(g,W,Hh)=>{g.fillStyle=base;g.fillRect(0,0,W,Hh);for(let i=0;i<W;i+=8){g.fillStyle='rgba(0,0,0,.2)';g.fillRect(i,0,2,Hh);g.fillStyle=hl;g.fillRect(i+2,0,2,Hh);}stain(g,W,Hh,8,'rgba(70,72,70,A)',.12);speck(g,W,Hh,1200,.06);},[w/6,H/6]);
@@ -116,7 +116,7 @@ building(860,-30,60,10,20,20,3);   // 2026-12-10: 정비고 동쪽 가로 건물
   box(w+1.8,.6,.6,stl,x,H+rid+.1,z);for(let i=0;i<7;i++){const vx=x0+14+i*(w-28)/6;box(3,1.6,3,M(0x8a9298,.5,.5),vx,H+rid+.6,z);box(3.4,.3,3.4,stl,vx,H+rid+1.5,z);}
   // 문틀 위 대형 문보(헤더) + 간판 + 투광등
   box(w+.6,3.2,1.6,stl,x,H-1.4,zf+.2);box(w+.6,.25,1.8,stlY,x,H-3.1,zf+.25);
-  const tx=canvasTex(1024,128,(g,W,Hh)=>{g.fillStyle='#16324f';g.fillRect(0,0,W,Hh);g.fillStyle='#f2c230';g.fillRect(0,Hh-10,W,10);g.fillStyle='#fff';g.font='bold 64px sans-serif';g.textAlign='center';g.fillText('제11정비대대 · 항공기 종합정비고  HANGAR 1',W/2,82);});
+  const tx=canvasTex(1024,128,(g,W,Hh)=>{g.fillStyle='#16324f';g.fillRect(0,0,W,Hh);g.fillStyle='#f2c230';g.fillRect(0,Hh-10,W,10);g.fillStyle='#fff';g.font='bold 64px sans-serif';g.textAlign='center';g.fillText('제7정비대대 · 항공기 종합정비고  HANGAR 1',W/2,82);});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(40,5),new THREE.MeshBasicMaterial({map:tx}));sg.position.set(x,H-1.4,zf+1.02);scene.add(sg);
   for(let i=0;i<8;i++){const fx=x0+14+i*(w-28)/7;box(1.4,.5,.9,M(0x2a2f33,.5,.5),fx,H-3.6,zf+1.2);box(1.2,.1,.6,lampM,fx,H-3.88,zf+1.3);}
   // 8짝 미닫이 문: 양쪽에 4짝씩 두 줄 레일로 겹쳐 열려 가운데 54m 열림
@@ -184,7 +184,7 @@ function sunshadeR(x0,x1,n,first,title){const bw=(x1-x0)/n,zb=84,zf=107,D=zf-zb,
     line(cx-3.5,111,cx+3.5,111,.35,wLineM,-.006);line(cx,96,cx,138,.3,yLineM,-.01);}
   inst(new THREE.BoxGeometry(1.6,.1,.6),lampM,LL);
   box(x1-x0+.8,.12,.14,ledM,(x0+x1)/2,H+.14,zf+2.22);box(x1-x0+.8,.08,.12,ledM,(x0+x1)/2,H+1.36,zf+2.22);   // 앞 처마 LED 띠 (위 · 아래)
-  const tt=canvasTex(1024,160,(g,W,Hh)=>{g.fillStyle='#0f161c';g.fillRect(0,0,W,Hh);g.fillStyle='#4fb8ff';g.fillRect(0,Hh-10,W,10);g.fillStyle='#fff';g.font='bold 64px sans-serif';g.textAlign='center';g.fillText(title,W/2,90);g.fillStyle='#9fb4c4';g.font='28px sans-serif';g.fillText('ROKAF 11TH FIGHTER WING · F-22 RAPTOR',W/2,136);});
+  const tt=canvasTex(1024,160,(g,W,Hh)=>{g.fillStyle='#0f161c';g.fillRect(0,0,W,Hh);g.fillStyle='#4fb8ff';g.fillRect(0,Hh-10,W,10);g.fillStyle='#fff';g.font='bold 64px sans-serif';g.textAlign='center';g.fillText(title,W/2,90);g.fillStyle='#9fb4c4';g.font='28px sans-serif';g.fillText('7TH TACTICAL WING · F-22 RAPTOR',W/2,136);});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(30,4.7),new THREE.MeshBasicMaterial({map:tt}));sg.position.set((x0+x1)/2,H+5.2,zf+1.8);scene.add(sg);
   for(const sx of[-1,1])box(.35,3.6,.35,stl,(x0+x1)/2+sx*12,H+2.8,zf+1.6);}
 // 2026-12-08: F-22 · F-35 차양 주기장을 대각선(기수 남서쪽) 직육면체 차양으로 — 앞뒤가 트인 드라이브스루: 출격은 앞(남서쪽)으로 바로 나가고, 귀환은 뒤쪽 통로에서 그대로 들어와 주기 (토잉카 후진 없음)
