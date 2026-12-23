@@ -42,13 +42,14 @@ const NIGHT=[];
   mk(conG,T.filter((_,i)=>TC[i]),[.27,.07,.38,.07,.05]);mk(broG,T.filter((_,i)=>!TC[i]).map(t=>[t[0],t[1]-.6*t[4],t[2],t[3],t[4]*1.05]),[.19,.1,.4,.09,.07]);
   const tr=inst(new THREE.CylinderGeometry(.3,.48,3.2,7),M(0x4a3a28,.9,0),T.map(t=>[t[0],1.5,t[2],0,t[4]]));}
 // 2026-12-09 산: 단면이 직선 하나 → 층 7개 · 능선 · 골짜기 굴곡, 아래는 숲 · 위로 갈수록 밝은 풀 · 바위 색 (먼 산줄기는 푸르스름)
+const RINGS=[];
 {const ring=(R,hMul,cA,cB,cR,seed)=>{const seg=480,rows=7,pos=[],col=[],idx=[],A=new THREE.Color(cA),B=new THREE.Color(cB),Rk=new THREE.Color(cR),c=new THREE.Color();
    for(let i=0;i<=seg;i++){const a=i/seg*PI*2;let h=160+150*Math.sin(a*3+seed)+110*Math.sin(a*7+seed*2)+55*Math.sin(a*13+seed*3)+30*Math.sin(a*31+seed);h=Math.max(40,h)*hMul;const r=R+260*Math.sin(a*5+seed);
      for(let j=0;j<=rows;j++){const t=j/rows,ridge=Math.sin(a*61+seed*5+t*2)*Math.sin(a*23+t*3)*(1-t)*t*4,rr=r+500*t+ridge*40,y=-30+(h+30)*(Math.pow(t,.85)+ridge*.05*(1-t));
        pos.push(Math.cos(a)*rr,y,Math.sin(a)*rr);const rock=Math.max(0,Math.sin(a*97+seed)*Math.sin(a*41+t*5))*t*t;c.copy(A).lerp(B,t*.8+.1*Math.sin(a*53+seed)).lerp(Rk,Math.min(.7,rock*1.4));col.push(c.r,c.g,c.b);}
      if(i<seg)for(let j=0;j<rows;j++){const k=i*(rows+1)+j,n=k+rows+1;idx.push(k,k+1,n,k+1,n+1,n);}}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-   const m=new THREE.Mesh(g,M(0xffffff,1,0,{side:THREE.DoubleSide,vertexColors:true}));scene.add(m);};
+   const m=new THREE.Mesh(g,M(0xffffff,1,0,{side:THREE.DoubleSide,vertexColors:true}));m.userData.mrg=1;RINGS.push(m);scene.add(m);};
   ring(3000,1.0,0x26361f,0x4f6338,0x6e6a5a,1.3);ring(4300,1.8,0x34464f,0x4f6170,0x6a7480,4.1);}
 
 /* ---------- 하늘 · 해 · 낮/밤 ---------- */
@@ -158,7 +159,7 @@ const MOVERS=[];const _v=new THREE.Vector3();
 function pathAt(P,s,o){const L=P[P.length-1][4];s=((s%L)+L)%L;let i=o.i||0;if(P[i][4]>s)i=0;while(i<P.length-2&&P[i+1][4]<s)i++;o.i=i;const a=P[i],b=P[i+1],t=(s-a[4])/Math.max(1e-6,b[4]-a[4]);
   return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t];}
 // 2026-12-22 애프터버너: 노즐 출구에 바로 붙은 층층 불꽃 — 흰 심(충격 다이아몬드 5개) · 푸른빛 → 주황 → 붉게 사라지는 바깥 불꽃 · 노즐 안 빛. 위치는 AB_PTS(기종별 노즐 출구 [x,y,z,반지름,가로배율,세로배율])
-const AB_PTS={f15e:[[.71,2.115,-8.3,.56],[-.71,2.115,-8.3,.56]],f16:[[0,1.92,-5.95,.48]],f22:[[.65,1.81,-7.3,.45,1.05,.5],[-.65,1.81,-7.3,.45,1.05,.5]],f35:[[0,2.22,-6.82,.42]],f18:[[.62,1.94,-9.3,.42],[-.62,1.94,-9.3,.42]]};
+const AB_PTS={f15e:[[.71,2.115,-8.3,.54],[-.71,2.115,-8.3,.54]],f16:[[0,1.92,-5.95,.48]],f22:[[.65,1.81,-7.3,.45,1.05,.5],[-.65,1.81,-7.3,.45,1.05,.5]],f35:[[0,2.22,-6.82,.42]],f18:[[.62,1.94,-9.3,.42],[-.62,1.94,-9.3,.42]]};
 const abU={value:0};
 const abVS='#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}';
 const abHd='#include <logdepthbuf_pars_fragment>\nuniform float uT;varying vec3 vP;varying vec3 vN;varying vec3 vV;';

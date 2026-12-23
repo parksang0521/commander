@@ -56,9 +56,9 @@ const MSLS=[];   // 날아가는 모든 미사일: 적 탄도/순항미사일 ·
 function addMsl(kind,o){const g=mslT()[kind].clone();scene.add(g);const m=Object.assign({kind,g,t:0,alive:true,smk:0,fl:g.getObjectByName('fl')},o);MSLS.push(m);return m;}
 const _m1=new THREE.Vector3();
 function mslPose(m,x,y,z){const g=m.g,dx=x-g.position.x,dy=y-g.position.y,dz=z-g.position.z;g.position.set(x,y,z);if(Math.hypot(dx,dy,dz)>1e-3){_m1.set(x+dx,y+dy,z+dz);g.lookAt(_m1);}}
-/* ---- 적 탄도미사일 (KN-23 계열 · 높은 포물선) · 순항미사일 (저고도 지형 추종): 출발 → 탄착 매개변수 비행 */
+/* ---- 적 탄도미사일 (높은 포물선) · 순항미사일 (저고도 지형 추종): 출발 → 탄착 매개변수 비행 */
 function mslAt(m,u){const x=m.sx+(m.tx-m.sx)*u,z=m.sz+(m.tz-m.sz)*u;let y;
-  if(m.kind==='srbm')y=m.sy*(1-u)+m.H*4*u*(1-u);else{const dv=Math.max(0,(u-.96)/.04);y=m.sy*(1-dv);}
+  if(m.kind==='srbm')y=m.sy*(1-u)+m.H*4*u*(1-u);else{const dv=Math.max(0,(u-.96)/.04);y=Math.max(m.sy,TH_HG(x,z)+90)*(1-dv);}
   return [x,y,z];}
 function raidStart(){const cm=Math.random()<.35,n=cm?2+(Math.random()*3|0):3+(Math.random()*4|0),R={n,left:n,ms:[],roe:true,t:0,ok:0,leak:0,end:0,cm};WAR.raid=R;const eta=cm?115:70;
   for(let i=0;i<n;i++){const tx=(Math.random()-.5)*2400,tz=-250+Math.random()*1300,sx=cm?tx+(Math.random()-.5)*16000:-30000+Math.random()*60000,sz=cm?-34000-Math.random()*4000:-90000-Math.random()*20000,D=eta+Math.random()*12+i*3;
@@ -107,7 +107,7 @@ function mslTick(dt){for(let i=MSLS.length-1;i>=0;i--){const m=MSLS[i];if(!m.ali
     const ax=K.x+vx*tgo-px,ay=K.y+(K.vy||0)*tgo-py,az=K.z+vz*tgo-pz,al=Math.hypot(ax,ay,az)||1;m.v=Math.min(m.vMax,m.v+260*dt);
     const nx=px+ax/al*m.v*dt,ny=py+ay/al*m.v*dt,nz=pz+az/al*m.v*dt;mslPose(m,nx,ny,nz);m.smk+=dt;if(m.smk>.03){m.smk=0;puff(SMK,nx,ny,nz,1.2,6,4,.92,.91,.89);}
     if(d<45||m.t>m.life){m.alive=false;scene.remove(g);if(d<60&&Math.random()<m.pk&&T.alive)m.onHit(T);else if(m.onMiss)m.onMiss(T);}}}
-/* ---- 북한 전투기 (MiG-29 형상, 회청색 위장 · 붉은 별) */
+/* ---- 적 전투기 (MiG-29 형상, 회청색 위장 · 붉은 별) */
 let MIG_T=null;
 function mkMig(){if(MIG_T)return MIG_T.clone();const G=new THREE.Group(),g=new THREE.Group();G.add(g);
   const camo=canvasTex(256,256,(q,w,h)=>{q.fillStyle='#87919a';q.fillRect(0,0,w,h);const C=['#78838c','#959ea2','#6f7a83'];for(let i=0;i<26;i++){q.fillStyle=C[i%3];q.beginPath();q.ellipse(Math.random()*w,Math.random()*h,20+Math.random()*40,10+Math.random()*20,Math.random()*3,0,PI*2);q.fill();}speck(q,w,h,2500,.08);},[2,2]);
@@ -176,11 +176,11 @@ function interceptTick(dt){for(let i=BANDITS.length-1;i>=0;i--){const B=BANDITS[
     if(WAR.siren&&!WAR.raid)setTimeout(()=>{radio('방송실','공습경보 해제.');sirenOff();},4000);}}
 /* ---- 작전 표적 목록 (비행단장이 작전을 직접 구성할 때 고르는 적 표적들) ---- */
 const OPDEF=[
-  {k:'MSL',code:'섬광',n:'야간 적 탄도미사일 기지 정밀폭격',night:true,tgt:{x:-16000,z:-46000,nm:'서북부 산악 미사일 기지'},d:'이동식 발사대(TEL) 6대와 지하 미사일 저장고 식별. 다음 공습 전에 파괴하라.',eff:'msl',
+  {k:'MSL',code:'섬광',n:'야간 적 탄도미사일 기지 정밀폭격',night:true,tgt:{x:-16000,z:-46000,nm:'서부 산악 탄도미사일 기지'},d:'이동식 발사차량 6대와 지하 미사일 저장고 식별. 다음 공습 전에 파괴하라.',eff:'msl',
     need:[{m:'STRIKE',t:['b2','b1b','b52'],n:1,l:'전략폭격기 (B-2 권장)'},{m:'ESC',t:['f22','f15e','f35'],n:2,l:'호위 전투기 2기 이상'},{m:'TNK',t:['kc330'],n:1,l:'공중급유기 (선택)',opt:true}]},
   {k:'AB',code:'철퇴',n:'적 전방 비행장 활주로 파괴',tgt:{x:9000,z:-42000,nm:'적 전방 비행장'},d:'적 MiG 편대의 출격 기지. 활주로와 유도로를 파괴해 적기 침투를 막아라.',eff:'air',
     need:[{m:'STRIKE',t:['b1b','b52'],n:1,l:'폭격기 (B-1B · B-52)'},{m:'ESC',t:['f22','f15e','f35'],n:2,l:'호위 전투기 2기 이상'}]},
-  {k:'ART',code:'불벼락',n:'적 장사정포 진지 타격',tgt:{x:-9000,z:-30000,nm:'전선 북방 장사정포 갱도 진지'},d:'수도권을 겨눈 장사정포 갱도 진지 8곳. 정밀유도폭탄으로 갱도 입구를 무너뜨려라.',
+  {k:'ART',code:'불벼락',n:'적 포병 진지 타격',tgt:{x:-9000,z:-30000,nm:'전선 북방 산악 포병 진지'},d:'아군 전방 부대를 포격 중인 산악 포병 진지. 정밀유도폭탄으로 진지 입구를 무너뜨려라.',
     need:[{m:'STRIKE',t:['f15e','f35','f16'],n:2,l:'타격 전투기 2기 이상 (F-15K 권장)'},{m:'CAP',t:['f22','f15e','f35'],n:2,l:'전투초계 엄호 (선택)',opt:true}]},
   {k:'SEAD',code:'유령',n:'적 방공망 제압 (SEAD)',tgt:{x:4000,z:-36000,nm:'적 지대공 미사일 기지'},d:'후속 폭격을 위해 적 지대공 미사일 레이더와 발사대를 먼저 제거하라.',eff:'air',
     need:[{m:'STRIKE',t:['f35','f15e'],n:2,l:'타격기 2기 이상 (스텔스 F-35A 권장)'},{m:'ESC',t:['f22','f15e'],n:2,l:'호위 2기 이상 (F-22 권장)'}]},
@@ -223,7 +223,7 @@ function opTick(dt){for(const O of WAR.ops){O.T+=dt;if(O.st!=='act')continue;con
       radio(O.type==='STRIKE'||O.type==='CAS'?`${mf[0].cs}1`:'작전사령부',O.type==='CAS'?'표적 명중! 적 기갑 대열 격파 — 지상군이 진지를 지켜냈다는 보고.':O.type==='STRIKE'?'표적 명중! 2차 폭발 다수 — 표적 파괴 확인.':O.type==='RECON'?'정찰 영상 분석 완료 — 적 지휘소 · 발사 진지 위치 확정.':`${O.dest.name} 화물 하역 완료. 전방 부대 보급 성공!`);
       setTimeout(()=>radio('작전사령부',`작전 '${O.code}' 목표 달성! 편대 귀환 명령을 내리십시오.`),3500);
       if(O.tgt)campHit(O,mf);
-      if(O.tgt)for(let i=0;i<5;i++)setTimeout(()=>airBoom(O.tgt.x+(Math.random()-.5)*400,40+Math.random()*80,O.tgt.z+(Math.random()-.5)*400,2.2),1500+i*900);}
+      if(O.tgt)for(let i=0;i<5;i++)setTimeout(()=>airBoom(O.tgt.x+(Math.random()-.5)*400,(O.tgt.gy||0)+40+Math.random()*80,O.tgt.z+(Math.random()-.5)*400,2.2),1500+i*900);}
     if(!O.fl.some(F=>FLIGHTS.includes(F)&&F.st!=='park')){O.st='done';O.endT=O.T;ordUpd=1;
       if(!O.res){if(T.main&&['STRIKE','CAS','RECON','TRN'].includes(O.type)){O.res='fail';WAR.opFail++;campOpFail(O);radio('작전사령부',`작전 '${O.code}' — 목표 미달성으로 종료.`);}else{O.res='ok';radio('작전사령부',`작전 '${O.code}' 종료. 전 편대 귀환 완료.`);}}
       else radio('작전사령부',`작전 '${O.code}' 종료 — 전 편대 귀환 완료. 수고했다.`);}}

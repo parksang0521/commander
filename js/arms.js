@@ -212,7 +212,7 @@ const HMIS={SOF:{n:'특수부대 투입',ic:'🪂',d:'UH-60 · CH-47에 특수�
   ARMY:{n:'육군 지원 (근접 항공 지원)',ic:'🎖',d:'전선 부근 아군 지상군 상공에서 엄호 · 화력 지원(로켓)을 합니다.',need:null,tg:'fr'},
   ARMOR:{n:'적 기갑부대 공격',ic:'🛡',d:'AH-64 아파치가 헬파이어 대전차 미사일로 적 기갑 · 기계화 부대를 공격합니다.',need:['ah64'],tg:'ay'},
   TRAIN:{n:'훈련 비행',ic:'🎯',d:'기지 남쪽 훈련 공역을 대형으로 비행하고 돌아옵니다.',need:null,tg:null}};
-const HFRONT=[{nm:'서부전선 제1군단',x:-37130,z:-28960},{nm:'중부전선 제5군단',x:-20130,z:-27960},{nm:'동부전선 제3군단',x:-1130,z:-26960}];
+const HFRONT=[['서부전선 제1군단',-33000],['중부전선 제5군단',-6000],['동부전선 제3군단',21000]].map(([nm,x])=>({nm,x,z:TH_FRONT(x)+1800}));   // 아군 쪽(전선 남쪽)
 const HFL=[];let HFN=0;const HCS=['독수리','바람','천마','매','불새','청룡'];
 function hTargets(m){const T=HMIS[m].tg;if(T==='fr')return HFRONT;if(T==='ay')return ENEMY.filter(e=>e.hp>0&&(e.ty==='army'||e.ty==='mlrs'||e.ty==='art'));if(T==='en')return ENEMY.filter(e=>e.hp>0);return [];}
 function hfGo(idx,m,ti){const hs=idx.map(i=>HELIS[i]).filter(H=>H&&H.st==='park'&&!H.HF);if(!hs.length)return;const M_=HMIS[m],T=hTargets(m)[ti];if(M_.tg&&!T){toast('표적 · 지점을 고르세요');return;}
@@ -231,7 +231,7 @@ function hfRecall(F){if(F.ph==='rtb'||F.ph==='home')return;F.ph='rtb';const L=F.
 // 조종: 목표점(x,z,높이)으로 향하며 속도 · 높이를 맞춤. 돌려주는 값은 가속도(기수 숙임 표현용)
 function hSteer(H,gx,gz,gy,vmax,dt,hd){const P=H.g.position,dx=gx-P.x,dz=gz-P.z,d=Math.hypot(dx,dz);let th=d>25?Math.atan2(dx,dz):(hd!=null?hd:H.hd),dh=th-H.hd;dh=Math.atan2(Math.sin(dh),Math.cos(dh));
   H.w=Math.max(-.3,Math.min(.3,dh*.9));H.hd+=H.w*dt;const tv=Math.min(vmax,Math.max(0,d*.18))*(Math.abs(dh)>1?.4:1),nv=H.v+Math.max(-5*dt,Math.min(3.5*dt,tv-H.v)),acc=(nv-H.v)/dt;H.v=nv;
-  P.x+=Math.sin(H.hd)*H.v*dt;P.z+=Math.cos(H.hd)*H.v*dt;H.y+=Math.max(-5*dt,Math.min(5*dt,gy-H.y));return acc;}
+  P.x+=Math.sin(H.hd)*H.v*dt;P.z+=Math.cos(H.hd)*H.v*dt;const hg=TH_HG(P.x,P.z);if(hg>1||P.z<-9000){const ah=Math.max(hg,TH_HG(P.x+Math.sin(H.hd)*500,P.z+Math.cos(H.hd)*500));gy=gy<5?hg+gy:Math.max(gy,ah+70);}H.y=Math.max(H.y+Math.max(-5*dt,Math.min(9*dt,gy-H.y)),hg+1.2);return acc;}   // 2026-12-23: 산을 만나면 넘어감
 const HSLOT=[[0,0],[-28,-30],[28,-30],[-56,-60],[56,-60],[-84,-90],[84,-90],[-112,-120],[112,-120],[0,-60]];
 function hfFly(H,dt){const F=H.HF,L=F.lead,P=H.g.position;
   if(H.st==='msn')return hMsn(H,dt);
@@ -255,7 +255,7 @@ function hmsTick(dt){for(let i=HMS.length-1;i>=0;i--){const q=HMS[i];q.t+=dt;con
 function hMsn(H,dt){const F=H.HF,T=F.T,k=H.slot,tr=H.n==='uh60'||H.n==='ch47';H.mt+=dt;let acc=0;
   if(H===F.lead)F.t+=dt;
   const ax=T.x,az=T.z+(F.m==='ARMY'?0:F.m==='ARMOR'?5500:3200);
-  if(F.m==='SOF'){if(tr){const s=HSLOT[k]||[0,0],gx=ax+s[0]*1.4,gz=az+s[1]*.8;const land=H.mt>14&&H.mt<46;acc=hSteer(H,gx,gz,land?1.2:60,40,dt);if(land&&H.y<2&&!H.drop){H.drop=1;radio(H.cs,`${H.n==='ch47'?'치누크':'블랙호크'} 착지 — 특수부대 하기 완료.`);}}
+  if(F.m==='SOF'){if(tr){const s=HSLOT[k]||[0,0],gx=ax+s[0]*1.4,gz=az+s[1]*.8;const land=H.mt>14&&H.mt<46;acc=hSteer(H,gx,gz,land?1.2:60,40,dt);if(land&&H.y<TH_HG(H.g.position.x,H.g.position.z)+2&&!H.drop){H.drop=1;radio(H.cs,`${H.n==='ch47'?'치누크':'블랙호크'} 착지 — 특수부대 하기 완료.`);}}
     else{const a=H.mt*.12+k*2;acc=hSteer(H,ax+Math.cos(a)*600,az+Math.sin(a)*600,90,45,dt);}}
   else if(F.m==='ARMOR'){if(H.n==='ah64'){const s=HSLOT[k]||[0,0];acc=hSteer(H,ax+s[0]*2,az+400,45,30,dt,Math.atan2(T.x-ax,T.z-az));
       if(H.mt>12&&(H.shot||0)<4&&H.mt>12+(H.shot||0)*7+k*1.5){H.shot=(H.shot||0)+1;hShot(H,T.x,T.z,true);if(H.shot===1)radio(H.cs,'라이플! 헬파이어 발사.');}}

@@ -186,45 +186,82 @@ const LP={a:0,b:0,c:0};
 function buildWeapon(t){ const g=TPL[t].clone(true); return shadows(g); }
 function centerOf(o){ return new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); }
 
-/* 2026-12-10 F-15K 실물 사진 반영: ① 흡입구 앞부분(가변 램프)을 시동 건 상태처럼 아래로 약 10° 꺾음 — 흡입구 바깥 · 안쪽 면 꼭짓점을 아래 뒤쪽 경첩축 중심으로 돌림
-   ② F110 엔진 노즐(외부 꽃잎 판 · 이음선 · 그을린 안쪽 · 터빈 뒤쪽)을 새로 씌움 ③ 엔진 덮개(티타늄 판)를 어둡게 ④ 도장은 사진처럼 짙은 회색 */
-function f15kMod(top){const a=.19,yH=1.55,zH=2.9,ca=Math.cos(a),sa=Math.sin(a),skip=/^(airframe_(20|22|23|9\d)|lod_(16|17|2[45]))$/,done=new Set();
-  top.traverse(o=>{if(!o.isMesh||!/^(airframe|lod)_\d+$/.test(o.name)||skip.test(o.name))return;const G=o.geometry;if(done.has(G))return;done.add(G);
-    const P=G.attributes.position,N=G.attributes.normal;let ch=0;
-    for(let i=0;i<P.count;i++){const ax=Math.abs(P.getX(i)),y=P.getY(i),z=P.getZ(i);if(ax<.74||ax>2.3||y>3.12||y<1.2||z<=zH)continue;
-      const c=Math.cos(a),s=Math.sin(a),dy=y-yH,dz=z-zH;P.setY(i,yH+dy*c-dz*s);P.setZ(i,zH+dy*s+dz*c);if(ax<1.3)P.setX(i,P.getX(i)+Math.sign(P.getX(i))*.06*Math.min(1,(1.3-ax)/.4));
-      if(N){const ny=N.getY(i),nz=N.getZ(i);N.setY(i,ny*c-nz*s);N.setZ(i,ny*s+nz*c);}ch++;}
-    if(/^(airframe_17|lod_12)$/.test(o.name))for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(z>-7.0)continue;const cx=Math.sign(x)*.71,dx=x-cx,dy=y-2.115,d=Math.hypot(dx,dy);if(d>.98)continue;const u=Math.min(1,(-7.0-z)/.15),k=1-.36*u;P.setX(i,cx+dx*k);P.setY(i,2.115+dy*k);ch++;}   // 옛 엔진 덮개 끝을 새 노즐 안으로 오므림
-    if(ch){P.needsUpdate=true;if(N)N.needsUpdate=true;G.computeBoundingBox();G.computeBoundingSphere();}});
+/* 2026-12-23 F-15K 다시 손질 (실물 사진 기준)
+   ① 흡입구: 예전엔 중간 꼭짓점만 돌려 윗면이 꺾여 보였음 → 앞쪽 가변 램프 덩어리(원본에서 따로 떨어진 조각)를 통째로 아래 경첩 축에서 숙임. 안쪽 벽은 앞으로 갈수록 바깥으로 밀어 동체와 틈(경계층 분리 공간)을 벌림
+   ② F110 노즐: 겹친 꽃잎 12장(곡면 · 씰 · 경첩 · 열변색) + 수렴 · 확산 안쪽면 + 라이너 · 화염 유지기 ③ 날개 파일런 레일: 원본은 좌우 높이가 8cm 달라 미사일과 어긋났음 → 지우고 대칭 LAU-128 레일로 */
+const F15RAIL={y:2.31,x:3.28,arm:.17,w:.085,z0:.28,z1:-2.42};
+function geoParts(G){const P=G.attributes.position,ix=G.index?G.index.array:null,n=P.count,K=new Map(),par=[],id=new Int32Array(n),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};   // 떨어진 조각별로 나누기
+  for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2000)+','+Math.round(P.getY(i)*2000)+','+Math.round(P.getZ(i)*2000);let q=K.get(k);if(q===undefined){q=par.length;par.push(q);K.set(k,q);}id[i]=q;}
+  const m=ix?ix.length:n;for(let i=0;i<m;i+=3){const a=f(id[ix?ix[i]:i]);par[f(id[ix?ix[i+1]:i+1])]=a;par[f(id[ix?ix[i+2]:i+2])]=f(a);}
+  const B=new Map();for(let i=0;i<n;i++){const r=f(id[i]);let b=B.get(r);if(!b)B.set(r,b={v:[],a:[9e9,9e9,9e9],b:[-9e9,-9e9,-9e9]});b.v.push(i);[P.getX(i),P.getY(i),P.getZ(i)].forEach((q,j)=>{if(q<b.a[j])b.a[j]=q;if(q>b.b[j])b.b[j]=q;});}return [...B.values()];}
+function f15kMod(top){const done=new Set(),A=.13,ca=Math.cos(A),sa=Math.sin(A),yH=1.86,zH=2.3;
+  const touch=G=>{const P=G.attributes.position;P.needsUpdate=true;if(G.attributes.normal)G.attributes.normal.needsUpdate=true;G.computeBoundingBox();G.computeBoundingSphere();};
+  const each=(re,fn)=>top.traverse(o=>{if(!o.isMesh||!re.test(o.name)||done.has(o.geometry))return;done.add(o.geometry);fn(o,o.geometry);});
+  const droop=(P,N,i)=>{const x=P.getX(i),ax=Math.abs(x),s=Math.max(0,.13*(P.getZ(i)-2.05)/2.29),dy=P.getY(i)-yH,dz=P.getZ(i)-zH;   // 안쪽 벽만 바깥으로(곧은 선은 곧은 채로), 그다음 덩어리째 숙임
+    P.setXYZ(i,Math.sign(x)*(ax+s*Math.max(0,1-(ax-.7)/.85)),yH+dy*ca-dz*sa,zH+dy*sa+dz*ca);if(N){const ny=N.getY(i),nz=N.getZ(i);N.setY(i,ny*ca-nz*sa);N.setZ(i,ny*sa+nz*ca);}};
+  each(/^(airframe_(1|21)|lod_(1|15))$/,(o,G)=>{const P=G.attributes.position,N=G.attributes.normal;
+    for(const b of geoParts(G)){const x0=Math.min(Math.abs(b.a[0]),Math.abs(b.b[0])),x1=Math.max(Math.abs(b.a[0]),Math.abs(b.b[0]));if(b.a[0]*b.b[0]>0&&b.b[2]<-5.7&&x0>.03&&x1<1.42&&b.a[1]>1.4&&b.b[1]<2.85){for(const i of b.v)P.setXYZ(i,Math.sign(b.a[0])*.71,2.115,-5.9);continue;}if(b.a[0]*b.b[0]<0||x0<.69||x1>1.57)continue;
+      if(b.b[2]>4||(b.a[2]>2.5&&b.b[2]>3.2&&b.a[1]>2.5))for(const i of b.v)droop(P,N,i);}touch(G);});
+  each(/^(airframe_3|lod_3)$/,(o,G)=>{const P=G.attributes.position;   // 원본 레일 · 어댑터 조각 숨기기(한 점으로 접음). 파일런 기둥(x 3.23~3.33)은 둠
+    for(const b of geoParts(G)){const x0=Math.min(Math.abs(b.a[0]),Math.abs(b.b[0])),x1=Math.max(Math.abs(b.a[0]),Math.abs(b.b[0]));if(b.a[0]*b.b[0]<0||x0<2.95||x1>3.66||b.a[1]<2.2||b.b[1]>2.5||b.b[2]>.5||b.a[2]<-3.6)continue;
+      for(const i of b.v)P.setXYZ(i,Math.sign(b.a[0])*3.28,2.5,-1.5);}touch(G);});
+  each(/^(airframe_17|lod_12)$/,(o,G)=>{const P=G.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(z>-7.0)continue;const cx=Math.sign(x)*.71,dx=x-cx,dy=y-2.115,d=Math.hypot(dx,dy);if(d>.98)continue;const k=1-.36*Math.min(1,(-7.0-z)/.15);P.setX(i,cx+dx*k);P.setY(i,2.115+dy*k);P.setZ(i,Math.max(z,-7.2));}touch(G);});   // 옛 엔진 덮개 끝은 새 노즐 안으로 오므림
+  each(/^(airframe_(24|25|28|29)|lod_(18|19|22|23))$/,(o,G)=>{const P=G.attributes.position;for(let i=0;i<P.count;i++)P.setXYZ(i,Math.sign(P.getX(i)||1)*.71,2.115,-6.0);touch(G);});   // 노즐 안으로 뚫고 나오던 옛 노즐 조각 · 노란 테
   top.traverse(o=>{if(o.isMesh&&/^(airframe_15|lod_10)$/.test(o.name)&&o.material){o.material=o.material.clone();o.material.color.setScalar(.45);}});   // 꼬리날개 · 수평꼬리날개가 몸체보다 하얗게 떠 보이던 것
-  {let lv=null;top.traverse(o=>{if(!lv&&o.name==="airframe_3"&&o.material&&o.material.map)lv=o.material.map;});const im=lv&&lv.image;if(im&&im.width){const W=im.width,H=im.height,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(im,0,0,W,H);   // 꼬리날개의 미 공군 부대 표기(SJ · AF89 487 · 노랑/검정 띠)를 지우고 몸체와 같은 회색으로
-    const d=g.getImageData(Math.round(.78*W),Math.round(.27*H),16,16).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];}const n=d.length/4;g.fillStyle=`rgb(${r/n|0},${gg/n|0},${b/n|0})`;
-    {const x0=Math.round(.7*W),y0=Math.round(.15*H),w=W-x0,h=Math.round(.35*H),D=g.getImageData(x0,y0,w,h),p=D.data;let sr=0,sg=0,sb=0,sn=0;for(let i=0;i<p.length;i+=16){const L=p[i]+p[i+1]+p[i+2];if(L>170&&L<480&&Math.abs(p[i]-p[i+2])<25){sr+=p[i];sg+=p[i+1];sb+=p[i+2];sn++;}}const R0=sr/sn,G0=sg/sn,B0=sb/sn,L0=R0+G0+B0;for(let y=0;y<h;y++){let lr=R0,lg=G0,lb=B0;for(let x=0;x<w;x++){const i=(y*w+x)*4,L=p[i]+p[i+1]+p[i+2];if(L>600)continue;if(p[i]-p[i+2]>45||L<L0*.8||L>L0*1.25){p[i]=lr;p[i+1]=lg;p[i+2]=lb;}else{lr=p[i];lg=p[i+1];lb=p[i+2];}}}g.putImageData(D,x0,y0);}   // 노란 띠 · 검은 띠 · 진한 글자 픽셀만 골라 회색으로
-    lv.image=cv;lv.needsUpdate=true;
-    let nm=null;top.traverse(o=>{if(!nm&&o.name==="airframe_3"&&o.material&&o.material.normalMap)nm=o.material.normalMap;});const ni=nm&&nm.image;if(ni&&ni.width===W){const c2=document.createElement("canvas");c2.width=W;c2.height=H;const g2=c2.getContext("2d");g2.drawImage(ni,0,0);const x0=Math.round(.7*W),y0=Math.round(.15*H),w=W-x0,h=Math.round(.35*H),D=g2.getImageData(x0,y0,w,h),q=D.data,C=g.getImageData(x0,y0,w,h).data;for(let i=0;i<q.length;i+=4){if(C[i]+C[i+1]+C[i+2]>600)continue;q[i]=128;q[i+1]=128;q[i+2]=255;}g2.putImageData(D,x0,y0);nm.image=c2;nm.needsUpdate=true;}}}   // 노멀 맵에 새겨진 꼬리 글자(BT 80-007)도 꼬리날개 부분만 평평하게
-  const AF=top.getObjectByName('airframe');if(!AF)return;
-  const col=new THREE.Color(),lerp3=(t,a,b,c,m)=>{t=Math.max(0,Math.min(1,t));return t<m?col.set(a).lerp(new THREE.Color(b),t/m):col.set(b).lerp(new THREE.Color(c),(t-m)/(1-m));};
-  const vc=(g,f)=>{const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){f(p.getX(i),p.getY(i),p.getZ(i));c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;};
-  const cyl=(rf,ra,zf,za,seg,t0,tl)=>{const g=new THREE.CylinderGeometry(rf,ra,zf-za,seg,2,true,t0,tl);g.rotateX(PI/2);g.translate(0,0,(zf+za)/2);if(g.index)return g.toNonIndexed();return g;};
-  const ni=g=>g.index?g.toNonIndexed():g,I4=new THREE.Matrix4(),mg=L=>mrgGeo(L.map(ni),L.map(()=>I4)).geo;
-  const Z0=-7.2,ZE=-8.34,NF=15,ext=[],inn=[],deep=[];
-  {const r=new THREE.LatheGeometry([[.668,-6.96],[.688,-7.0],[.69,-7.18],[.672,-7.22]].map(([r,z])=>new THREE.Vector2(r,z)),40);r.rotateX(PI/2);ext.push(vc(r,()=>col.set(0x202124)));}   // 작동기 덮개 링
-  for(let k=0;k<NF;k++){const a0=k*PI*2/NF,w=PI*2/NF;
-    ext.push(vc(cyl(.667,.598,Z0,ZE,3,a0+w*.13,w*.74),(x,y,z)=>lerp3((Z0-z)/(Z0-ZE),0x2a2b2e,0x332a22,0x1f2232,.55)));   // 플랩: 앞은 건메탈 → 뒤로 갈수록 갈색 · 푸른 열변색
-    ext.push(vc(cyl(.661,.592,Z0,ZE+.09,2,a0-w*.2,w*.4),(x,y,z)=>lerp3((Z0-z)/(Z0-ZE),0x1c1d20,0x241d18,0x171923,.55)));}   // 씰: 조금 안쪽 · 짧게 → 끝이 톱니
-  inn.push(vc(cyl(.555,.588,-7.62,ZE+.02,30),(x,y,z)=>lerp3((-7.62-z)/(-7.62-ZE),0x5c564d,0x3a352f,0x110f0d,.6)));   // 안쪽 확산부(밝은 세라믹 → 출구 그을음)
-  inn.push(vc(cyl(.62,.555,-7.25,-7.62,30),(x,y,z)=>col.set(0x403a33)));   // 수렴부(목)
-  deep.push(vc(cyl(.62,.62,-6.4,-7.25,30),(x,y,z)=>col.set(0x2a2622)));   // 애프터버너 라이너
-  for(const [r,z] of[[.42,-6.82],[.24,-6.74]]){const t=new THREE.TorusGeometry(r,.03,5,30);t.translate(0,0,z);deep.push(vc(t,()=>col.set(0x3b352e)));}   // 화염 유지기 링(V자 홈)
-  for(let k=0;k<12;k++){const b=new THREE.BoxGeometry(.035,.4,.06);b.translate(0,.4,0);b.rotateZ(k*PI/6);b.translate(0,0,-6.78);deep.push(vc(b,()=>col.set(0x3b352e)));}
-  {const c=new THREE.ConeGeometry(.2,.55,20,1,true);c.rotateX(-PI/2);c.translate(0,0,-6.5);deep.push(vc(c,()=>col.set(0x16130f)));const d=new THREE.CircleGeometry(.62,30);d.translate(0,0,-6.42);deep.push(vc(d,()=>col.set(0x0c0a09)));}
-  const gE=mg(ext),gI=mg(inn),gD=mg(deep);
-  const mE=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35,envMapIntensity:.5,side:THREE.DoubleSide}),mI=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05,envMapIntensity:.25,side:THREE.BackSide}),mD=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:.1,envMapIntensity:.2,side:THREE.DoubleSide});
+  {let lv=null;top.traverse(o=>{if(!lv&&o.name==="airframe_3"&&o.material&&o.material.map)lv=o.material.map;});const im=lv&&lv.image;if(im&&im.width){const W=im.width,H=im.height,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");g.drawImage(im,0,0,W,H);   // 꼬리날개 부대 표기를 지우고 몸체와 같은 회색으로 (2026-12-23: 글자 자국이 남아 통째로 다시 칠함)
+    const d=g.getImageData(Math.round(.78*W),Math.round(.27*H),16,16).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];}
+    const x0=Math.round(.7*W),y0=Math.round(.15*H),w=W-x0,h=Math.round(.35*H),D=g.getImageData(x0,y0,w,h),p=D.data;let sr=0,sg=0,sb=0,sn=0;for(let i=0;i<p.length;i+=16){const L=p[i]+p[i+1]+p[i+2];if(L>170&&L<480&&Math.abs(p[i]-p[i+2])<25){sr+=p[i];sg+=p[i+1];sb+=p[i+2];sn++;}}
+    const R0=sr/sn,G0=sg/sn,B0=sb/sn,mask=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const L=p[i*4]+p[i*4+1]+p[i*4+2];mask[i]=L>600?1:0;}
+    for(let i=0;i<w*h;i++){if(mask[i])continue;const x=i%w,y=i/w|0,n=2.2*Math.sin(x*.013+y*.004)+1.8*Math.sin(y*.021-x*.006)+(Math.random()-.5)*3;p[i*4]=R0+n;p[i*4+1]=G0+n;p[i*4+2]=B0+n;}g.putImageData(D,x0,y0);lv.image=cv;lv.needsUpdate=true;
+    let nm=null;top.traverse(o=>{if(!nm&&o.name==="airframe_3"&&o.material&&o.material.normalMap)nm=o.material.normalMap;});const ni=nm&&nm.image;if(ni&&ni.width===W){const c2=document.createElement("canvas");c2.width=W;c2.height=H;const g2=c2.getContext("2d");g2.drawImage(ni,0,0);const D2=g2.getImageData(x0,y0,w,h),q=D2.data;for(let i=0;i<w*h;i++){if(mask[i])continue;q[i*4]=128;q[i*4+1]=128;q[i*4+2]=255;}g2.putImageData(D2,x0,y0);nm.image=c2;nm.needsUpdate=true;}}}
+  const AF=top.getObjectByName('airframe');if(!AF)return;f15Nozzle(AF);f15Rails(AF);}
+function f15Nozzle(AF){const NP=12,Z0=-7.16,ZT=-7.74,ZE=-8.32,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+  const surf=(nu,nv,fn,rep)=>{const p=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=(i%nu)/nu,a=u*PI*2,[r,z]=fn(u,j/nv);p.push(Math.cos(a)*r,Math.sin(a)*r,z);uv.push(i/nu*rep,1-j/nv);}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,b,c,b,d,c);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+    const N=g.attributes.normal;for(let j=0;j<=nv;j++){const a=j*(nu+1),b=a+nu,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;N.setXYZ(a,x/l,y/l,z/l);N.setXYZ(b,x/l,y/l,z/l);}return g;};
+  const pet=u=>Math.abs((u*NP)%1-.5)*2,tip=u=>ZE+.075*ss(.74,.9,pet(u));   // 0 = 꽃잎 가운데 · 1 = 꽃잎 사이(씰)
+  const rOut=(u,v)=>{const p=pet(u),s=ss(.7,.86,p);return .69-.02*v-.118*Math.pow(v,1.7)-.017*s+.009*(1-ss(.05,.13,p))*ss(.04,.1,v)*(1-ss(.55,.8,v));};
+  const rIn=(u,v)=>.462+.078*Math.pow(v,.85)-.007*ss(.76,.9,pet(u));
+  // 그림: 꽃잎 4장을 한 장에 그려 3번 반복 (꽃잎마다 그을음 · 열변색이 조금씩 다름)
+  const px=(W,H,draw)=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c.getContext('2d'),W,H);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return t;};
+  const streak=(g,W,H,n,cs,a)=>{for(let i=0;i<n;i++){g.globalAlpha=a*(.3+Math.random()*.7);g.fillStyle=cs[i%cs.length];g.fillRect(Math.random()*W,Math.random()*H*.8,1+Math.random()*2.5,H*(.12+Math.random()*.5));}g.globalAlpha=1;};
+  const tO=px(1024,512,(g,W,H)=>{const q=g.createLinearGradient(0,0,0,H);[[0,'#4b4d50'],[.2,'#55524e'],[.45,'#5b4f45'],[.66,'#56493f'],[.8,'#45424e'],[.92,'#33333c'],[1,'#1b1a1b']].forEach(([a,c])=>q.addColorStop(a,c));g.fillStyle=q;g.fillRect(0,0,W,H);
+    for(let k=0;k<4;k++){const x=k*W/4,w=W/4;g.globalAlpha=.1+Math.random()*.12;g.fillStyle=['#1d1b1a','#7c6a58','#2b2d38','#857d74'][k];g.fillRect(x+w*.08,0,w*.84,H);g.globalAlpha=1;}
+    streak(g,W,H,900,['#1c1a18','#8a7f73','#2a2725','#6b5a4b'],.2);
+    for(let k=0;k<4;k++){const x=k*W/4,w=W/4;g.fillStyle='rgba(12,11,11,.85)';g.fillRect(x-w*.075,0,w*.15,H);if(!k)g.fillRect(W-w*.075,0,w*.075,H);   // 꽃잎 사이 씰(어둡게)
+      g.fillStyle='rgba(150,142,132,.5)';g.fillRect(x+w*.075,0,2,H);g.fillRect(x+w*.925-2,0,2,H);   // 닳은 모서리
+      g.strokeStyle='rgba(15,14,14,.7)';g.lineWidth=2;for(const y of[.09,.5,.78]){g.beginPath();g.moveTo(x+w*.08,H*y);g.lineTo(x+w*.92,H*y);g.stroke();}
+      for(const y of[.045,.13,.46,.54])for(let b=0;b<6;b++){g.fillStyle='rgba(12,12,12,.8)';g.beginPath();g.arc(x+w*(.16+b*.136),H*y,3.2,0,7);g.fill();g.fillStyle='rgba(170,165,158,.5)';g.fillRect(x+w*(.16+b*.136)-1,H*y-2,2,1.5);}}});
+  const tI=px(1024,512,(g,W,H)=>{const q=g.createLinearGradient(0,0,0,H);[[0,'#3d3833'],[.25,'#6f665b'],[.55,'#7a7064'],[.82,'#544c44'],[1,'#25211e']].forEach(([a,c])=>q.addColorStop(a,c));g.fillStyle=q;g.fillRect(0,0,W,H);streak(g,W,H,1400,['#1a1714','#a3978a','#2c2723','#8b7a68'],.22);
+    for(let k=0;k<4;k++){const x=k*W/4,w=W/4;g.fillStyle='rgba(14,12,11,.75)';g.fillRect(x-w*.09,0,w*.18,H);if(!k)g.fillRect(W-w*.09,0,w*.09,H);g.fillStyle='rgba(20,17,15,.5)';for(const y of[.2,.42,.64])g.fillRect(x+w*.1,H*y,w*.8,3);}});
+  const tL=px(512,256,(g,W,H)=>{g.fillStyle='#3b352f';g.fillRect(0,0,W,H);streak(g,W,H,300,['#17130f','#6a5e50'],.3);g.fillStyle='rgba(6,5,4,.9)';for(let y=6;y<H;y+=16)for(let x=(y/16%2|0)*8+4;x<W;x+=16){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}});   // 라이너 냉각 구멍
+  const mk=(map,rg,mt,env)=>new THREE.MeshStandardMaterial({map,roughness:rg,metalness:mt,envMapIntensity:env,side:THREE.DoubleSide});
+  const mO=mk(tO,.46,.55,.75),mI=mk(tI,.8,.1,.35),mL=mk(tL,.85,.15,.2),mD=new THREE.MeshStandardMaterial({color:0x1f1b18,roughness:.8,metalness:.25,envMapIntensity:.25,side:THREE.DoubleSide}),mR=new THREE.MeshStandardMaterial({color:0x2a2b2d,roughness:.5,metalness:.5,envMapIntensity:.6,side:THREE.DoubleSide});
+  const gO=surf(NP*16,12,(u,v)=>[rOut(u,v),Z0+(tip(u)-Z0)*v],3),gI=surf(NP*12,8,(u,v)=>[rIn(u,v),ZT+(tip(u)-ZT)*v],3),gE=surf(NP*16,1,(u,v)=>[v?rIn(u,1):rOut(u,1),tip(u)],3);
+  const gC=surf(NP*4,3,(u,v)=>[.625-.163*Math.pow(v,1.15)-.006*ss(.76,.9,pet(u)),-7.1+(ZT+7.1)*v],3),gL=surf(48,26,(u,v)=>[.628+.007*Math.sin(v*26*PI/2),-6.0-1.12*v],6);
+  // 앞쪽 고정 링 + 작동 볼트, 화염 유지기(V자 홈), 터빈 뒤 원뿔 · 정지 날개
+  const I4=new THREE.Matrix4(),ni=g=>{const q=g.index?g.toNonIndexed():g;q.deleteAttribute('uv');return q;},mg=L=>mrgGeo(L.map(ni),L.map(()=>I4)).geo,ring=[],deep=[];
+  {const r=new THREE.LatheGeometry([[.672,-6.93],[.7,-6.96],[.706,-7.02],[.706,-7.13],[.694,-7.17],[.68,-7.18]].map(([r,z])=>new THREE.Vector2(r,z)),64);r.rotateX(PI/2);ring.push(r);
+    for(let k=0;k<NP*2;k++){const b=new THREE.BoxGeometry(.035,.018,.07);b.translate(0,.711,-7.075);b.rotateZ((k+.5)*PI/NP);ring.push(b);}}
+  for(const [r,z] of[[.47,-6.62],[.29,-6.55]]){const t=new THREE.LatheGeometry([[r-.035,z-.07],[r,z],[r+.035,z-.07]].map(([a,b])=>new THREE.Vector2(a,b)),40);t.rotateX(PI/2);deep.push(t);}
+  for(let k=0;k<16;k++){const b=new THREE.BoxGeometry(.022,.42,.07);b.translate(0,.4,-6.5);b.rotateZ(k*PI/8);deep.push(b);}
+  for(let k=0;k<36;k++){const b=new THREE.BoxGeometry(.012,.4,.12);b.rotateY(.5);b.translate(0,.42,-6.12);b.rotateZ(k*PI/18);deep.push(b);}
+  {const c=new THREE.CylinderGeometry(.23,.05,.5,28,1);c.rotateX(PI/2);c.translate(0,0,-6.3);deep.push(c);const d=new THREE.CircleGeometry(.64,36);d.rotateY(PI);d.translate(0,0,-6.02);deep.push(d);}
+  const gR=mg(ring),gD=mg(deep);
   for(const sd of[-1,1]){const N=new THREE.Group();N.name='f110_'+(sd<0?'r':'l');N.position.set(sd*.71,2.115,0);AF.add(N);
-    for(const [g,m] of[[gE,mE],[gI,mI],[gD,mD]]){const q=new THREE.Mesh(g,m);q.castShadow=true;q.receiveShadow=true;N.add(q);}}
-}
-// 2026-12-22: F-15 날개 파일런 미사일을 레일에 정확히 — 파일런 중심 x ±3.28, 안쪽 레일 면 ±2.99 · 바깥 ±3.61, 레일 높이 2.30~2.45 (모델에서 잼). 미사일 중심을 레일 옆에 맞춤 (1=바깥 · 2=안쪽, 오른쪽은 r1=안쪽 · r2=바깥)
-const AIM_C={'aim9-l1':[3.69,2.36,-1.05],'aim120-l1':[3.72,2.36,-.95],'aim9-l2':[2.91,2.36,-1.05],'aim120-l2':[2.88,2.36,-.95],'aim120-r1':[-2.88,2.36,-.95],'aim9-r1':[-2.91,2.36,-1.05],'aim9-r2':[-3.69,2.36,-1.05],'aim120-r2':[-3.72,2.36,-.95]};
+    for(const [g,m] of[[gO,mO],[gE,mR],[gI,mI],[gC,mI],[gL,mL],[gR,mR],[gD,mD]]){const q=new THREE.Mesh(g,m);q.castShadow=g===gO;q.receiveShadow=true;N.add(q);}}}
+// 날개 파일런 양옆 LAU-128 레일 (좌우 · 안팎 완전 대칭). 미사일 중심은 이 레일 옆면에서 반지름만큼 떨어진 자리(AIM_C)
+function f15Rails(AF){const R=F15RAIL,L=[],I4=new THREE.Matrix4(),zc=(R.z0+R.z1)/2,len=R.z0-R.z1;
+  const bx=(w,h,d,x,y,z)=>{const b=new THREE.BoxGeometry(w,h,d);b.translate(x,y,z);L.push(b.toNonIndexed());};
+  for(const sx of[-1,1])for(const sd of[-1,1]){const px=sx*R.x,xr=px+sd*(.045+R.arm+R.w/2);
+    for(const z of[-.35,-1.55])bx(R.arm+.05,.075,.42,px+sd*(.045+R.arm/2),R.y,z);   // 어댑터 팔(ADU-552)
+    bx(R.w,.12,len-.24,xr,R.y,zc);   // 레일 몸통
+    {const c=new THREE.CylinderGeometry(.018,.07,.12,4,1);c.rotateY(PI/4);c.scale(R.w/.099,1,.12/.099);c.rotateX(PI/2);c.translate(xr,R.y,R.z0-.06);L.push(c.toNonIndexed());const e=new THREE.CylinderGeometry(.07,.03,.12,4,1);e.rotateY(PI/4);e.scale(R.w/.099,1,.12/.099);e.rotateX(PI/2);e.translate(xr,R.y,R.z1+.06);L.push(e.toNonIndexed());}   // 앞뒤 뾰족한 끝
+    for(const y of[-.03,.03])bx(.02,.014,len-.4,xr+sd*(R.w/2+.006),R.y+y,zc);   // 미사일이 걸리는 레일 홈 턱
+    for(const z of[-.25,-1.0,-1.8])bx(.034,.04,.1,xr+sd*(R.w/2+.014),R.y,z);}   // 걸쇠(행어)
+  L.forEach(g=>g.deleteAttribute('uv'));const m=new THREE.Mesh(mrgGeo(L,L.map(()=>I4)).geo,new THREE.MeshStandardMaterial({color:0x1e2428,roughness:.62,metalness:.15,envMapIntensity:.7}));m.name='lau128';m.castShadow=m.receiveShadow=true;AF.add(m);}
+const AIM_C=(()=>{const R=F15RAIL,o=.045+R.arm+R.w+.022,C={};for(const [t,r,z] of[['aim9',.066,-.92],['aim120',.095,-.95]])for(const [k,sx,sd] of[['l1',1,1],['l2',1,-1],['r1',-1,1],['r2',-1,-1]])C[t+'-'+k]=[sx*R.x+sd*(o+r),R.y,z];return C;})();   // l1 · r2 = 바깥, l2 · r1 = 안쪽
 function aimFix(top){top.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(top.matrixWorld).invert(),v=new THREE.Vector3(),m=new THREE.Matrix4();
   for(const n in AIM_C){const S=STORE[n]||top.getObjectByName(n);if(!S)continue;const b=new THREE.Box3();S.updateMatrixWorld(true);S.traverse(o=>{if(!o.isMesh)return;m.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(m));});
     if(b.isEmpty())continue;const c=b.getCenter(new THREE.Vector3()),T=AIM_C[n];S.position.x+=T[0]-c.x;S.position.y+=T[1]-c.y;S.position.z+=T[2]-c.z;}}

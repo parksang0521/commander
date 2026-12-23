@@ -1,10 +1,10 @@
 // ---- 위쪽 버튼 (왼쪽 위 작전 · 오른쪽 위 레이더) + 큰 레이더 화면
-const BR={range:25000,t:0};
+const BR={range:50000,t:0};
 function radarOpen(){return !$('bigrad').hidden;}
 function toggleRadar(on=!radarOpen()){if(on===radarOpen())return;$('bigrad').hidden=!on;$('bRad').classList.toggle('on',on);
   if(on){$('cmd').hidden=true;$('sit').hidden=true;$('acp').hidden=true;$('bOps').classList.remove('on');$('bSit').classList.remove('on');uiMode(true);brLoop();}else uiMode(panOpen());tone(900,900,.04,'square',.03);}
-function brLoop(){if(!radarOpen())return;const now=performance.now();if(now-BR.t>60){BR.t=now;drawRadar(now,$('radar2'),BR.range);}requestAnimationFrame(brLoop);}
-$('brRng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;if(!r){toggleRadar(false);return;}BR.range=r;for(const x of $('brRng').children)x.classList.toggle('on',x===b);});
+function brLoop(){if(!radarOpen())return;const now=performance.now();if(now-BR.t>60){BR.t=now;drawBigRadar(now,$('radar2'),BR.range);}requestAnimationFrame(brLoop);}
+$('brRng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){const k=b.dataset.t;RDR.opt[k]=!RDR.opt[k];b.classList.toggle('on',RDR.opt[k]);return;}const r=+b.dataset.r;if(!r){toggleRadar(false);return;}BR.range=r;for(const x of $('brRng').children)if(x.dataset.r)x.classList.toggle('on',x===b);});
 for(const [id,fn] of[['bSet',()=>{if(radarOpen())toggleRadar(false);toggleSet();}],['bOps',()=>{if(radarOpen())toggleRadar(false);toggleSet(false);toggleCmd();}],['bSit',()=>{if(radarOpen())toggleRadar(false);toggleSet(false);toggleSit();}],['bMap',()=>{toggleRadar(false);toggleSet(false);if(!$('cmd').hidden)toggleCmd();if(!$('sit').hidden)toggleSit();if(!boarded)openMap(true);}],['bRad',()=>{toggleSet(false);toggleRadar();}],
   ['mapX',()=>openMap(false)],['mapTh',()=>mapView(true)],['mapHome',()=>mapView(false)],['mapGate',()=>travelTo(['정문 검문소',GATE.x,GATE.z-14,PI])]]){const el=$(id);
   el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false});}
@@ -34,10 +34,10 @@ function toggleEngine(){if(!ac)return;
   if(engineOn){engStop(engineOn);engineOn=null;toast('엔진 정지 · 스풀 다운');return;}
   engineOn=engStart();toast('JFS 시동 — 시동기 회전 중');}
 /* 지도 (위에서 본 기지) */
-let mapOpen=false;const MV={cx:-150,cz:120,h:560};
-const mapCam=new THREE.OrthographicCamera(-1,1,1,-1,10,6000);
+let mapOpen=false;const MV={cx:-150,cz:120,h:560,tl:0};
+const mapCam=new THREE.OrthographicCamera(-1,1,1,-1,10,14000);
 function openMap(v){mapOpen=v;$('map').hidden=!v;$('hud').hidden=v;
-  if(v){MV.cx=pos.x;MV.cz=pos.z;MV.h=Math.max(MV.h,260);try{document.exitPointerLock();}catch(e){}}else if(!freeCur)lock();}
+  if(v){MV.tl=0;MV.cx=pos.x;MV.cz=pos.z;MV.h=Math.max(MV.h,260);try{document.exitPointerLock();}catch(e){}}else if(!freeCur)lock();}
 let trBuf='',trTimer=0;function goBuf(){clearTimeout(trTimer);const d=TRAVEL[+trBuf-1];trBuf='';$('trBuf').textContent='';if(d)travelTo(d);}
 function travelTo(d){if(d[4]==='tower'){openMap(false);setTower(true);return;}if(towerMode)setTower(false);pos.set(d[1],1.7,d[2]);floorY=gFloor(d[1],d[2]);yaw=d[3];pitch=-.04;crouch=false;openMap(false);toast(d[0]);}
 renderer.domElement.addEventListener('wheel',e=>{if(!mapOpen){if(st.playing){e.preventDefault();setZoom(ZOOM*(1-e.deltaY*.0015));}return;}e.preventDefault();MV.h=Math.max(30,Math.min(MAPMAX,MV.h*(1+e.deltaY*.0012)));},{passive:false});
@@ -173,9 +173,10 @@ function loop(){
   updVehicles(dt);updPeople(dt);updProps();updateJetAudio();canTick(Math.min(dt,.1));abU.value+=Math.min(dt,.1);for(const f of FLAGS){const p=f.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.5;p.setZ(i,Math.sin(x*2.2-now*.004)*.18*x/3);}p.needsUpdate=true;}
   {const near=updTraffic(dt);if(jetG&&ac)jetG.gain.setTargetAtTime(Math.min(.5,60/(near+40)),ac.currentTime,.3);}
   parkCull(now);mrgTick(now);let cam=camera;
-  if(mapOpen){const a=innerWidth/innerHeight;Object.assign(mapCam,{left:-MV.h*a,right:MV.h*a,top:MV.h,bottom:-MV.h});mapCam.position.set(MV.cx,3000,MV.cz);mapCam.up.set(0,0,-1);mapCam.lookAt(MV.cx,0,MV.cz);mapCam.updateProjectionMatrix();
+  for(const m of RINGS)m.visible=!(mapOpen&&MV.h>2500);ground.visible=!(KR_FAR.visible=mapOpen&&MV.h>12000);if(mapOpen){const a=innerWidth/innerHeight;Object.assign(mapCam,{left:-MV.h*a,right:MV.h*a,top:MV.h,bottom:-MV.h});if(MV.h>5000)MV.tl=0;mapCam.position.set(MV.cx,5000*Math.cos(MV.tl),MV.cz+5000*Math.sin(MV.tl));mapCam.up.set(0,0,-1);mapCam.lookAt(MV.cx,0,MV.cz);mapCam.updateProjectionMatrix();
     cam=mapCam;scene.fog.far+=1e6;scene.fog.near+=1e6;sky.visible=stars.visible=false;if(sun.visible){sun.position.set(MV.cx,0,MV.cz).addScaledVector(skyU.sunDir.value,600);sun.target.position.set(MV.cx,0,MV.cz);sun.target.updateMatrixWorld();}}
   renderer.shadowMap.autoUpdate=false;if((SHF=(SHF+1)%3)===0||(!FX&&SHF===1))renderer.shadowMap.needsUpdate=true;   // 렉 줄이기: 고품질에서는 그림자 지도를 두 프레임에 한 번만 다시 그림 (가벼움은 30fps라 매번)
+  {const k=mapOpen&&(MV.h>2500||MV.cz<-8000)?1.9:1;if(FX&&composer)finalPass.uniforms.exposure.value=.8*k;else renderer.toneMappingExposure=.88*k;}   // 전역 지도 · 적 기지 보기는 밝게
   if(FX&&composer){composer.passes[0].camera=cam;finalPass.uniforms.time.value=(now*.001)%1000;composer.render(raw);}else renderer.render(scene,cam);
   if(mapOpen){scene.fog.far-=1e6;scene.fog.near-=1e6;sky.visible=true;stars.visible=!DAY;drawMapLabels();}
 }

@@ -9,7 +9,7 @@
 <title>COMMANDER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/airbase.css?v=20261222j">
+<link rel="stylesheet" href="css/airbase.css?v=20261223f">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -40,7 +40,7 @@
 
 <div id="topbar" hidden><button id="bSet">⚙ 설정</button><button id="bOps">🎖 지휘 (K)</button><button id="bSit">📋 상황실 (J)</button><button id="bMap">🗺 지도 (M)</button><button id="bRad">📡 레이더 (T)</button></div>
 <div id="setp" class="cpan" hidden><div class="atcHead"><b>⚙ 설정</b><button class="x" data-a="close">✕</button></div><div id="setBody"></div></div>
-<div id="bigrad" hidden><div class="brRow"><b style="font-size:15px">📡 그레이록 기지 레이더</b><span style="opacity:.7">· 가운데가 기지 · 위쪽이 북쪽</span></div><canvas id="radar2" width="540" height="540"></canvas><div class="brRow" id="brRng"><button data-r="6000">6km</button><button data-r="12000">12km</button><button data-r="25000" class="on">25km</button><button data-r="50000">50km</button><button data-r="100000">100km</button><button data-r="0" style="margin-left:14px">✕ 닫기 (T)</button></div></div>
+<div id="bigrad" hidden><div class="brRow"><b style="font-size:15px">📡 그레이록 기지 방공레이더</b></div><canvas id="radar2" width="540" height="540"></canvas><div class="brRow" id="brRng"><button data-r="6000">6km</button><button data-r="12000">12km</button><button data-r="25000">25km</button><button data-r="50000" class="on">50km</button><button data-r="100000">100km</button><button data-t="clt" class="on" style="margin-left:14px">지형 반사</button><button data-t="map" class="on">지도</button><button data-t="sam" class="on">적 기지 · 위협권</button><button data-t="vec" class="on">속도선</button><button data-r="0" style="margin-left:14px">✕ 닫기 (T)</button></div></div>
   <div id="orders"></div>
   <div id="mission" class="panel"><div class="ttl">임무</div><div id="mName"></div><ul id="mReq"></ul><div id="timer" class="num"></div><div id="doorSt"></div></div>
   <div id="load" class="panel"><div class="ttl" id="loadT">로드아웃</div><div id="stList"></div><div id="wt"></div></div>
@@ -99,7 +99,7 @@
 // 게임 코드는 js/ 폴더에 나뉘어 있습니다. 모두 받아서 원래 순서대로 이어 붙인 뒤 한 번에 실행합니다.
 // 파일을 고치면 V(버전)를 바꿔야 아이패드가 새 파일을 받습니다.
 (function(){
-  var V='20261222j';
+  var V='20261223f';
   // 2026-12-13: 3D 모델(약 30MB)을 페이지를 열자마자 받기 시작 — 게임 화면을 만드는 동안 함께 내려받음 (props.js loadGLB가 이어받음)
   window.__GLB={};window.__GLBP={};
   ['f15e.glb','fleet.glb','extra.glb'].forEach(function(u){
@@ -111,7 +111,7 @@
         buf.set(x.value,got);got+=x.value.length;window.__GLBP[u]=Math.min(1,got/tot);return pump();});})();});
       window.__GLB[u].catch(function(){});}catch(e){}
   });
-  var FILES=['js/data.js','js/setup.js','js/shelter.js','js/airfield.js','js/buildings.js','js/ground.js','js/south.js','js/sky.js','js/routes.js','js/atc.js','js/orders.js','js/combat.js','js/hud.js','js/aircraft.js','js/command.js','js/models.js','js/hq.js','js/props.js','js/player.js','js/weather.js','js/theater.js','js/campaign.js','js/arms.js','js/perimeter.js','js/directive.js','js/perf.js','js/main.js'];
+  var FILES=['js/data.js','js/setup.js','js/shelter.js','js/airfield.js','js/buildings.js','js/ground.js','js/south.js','js/sky.js','js/routes.js','js/atc.js','js/orders.js','js/combat.js','js/hud.js','js/aircraft.js','js/command.js','js/models.js','js/hq.js','js/props.js','js/player.js','js/weather.js','js/theater.js','js/campaign.js','js/arms.js','js/perimeter.js','js/directive.js','js/perf.js','js/radar.js','js/main.js'];
   Promise.all(FILES.map(function(f){
     return fetch(f+'?v='+V).then(function(r){if(!r.ok)throw new Error(f+' '+r.status);return r.text();});
   })).then(function(parts){
