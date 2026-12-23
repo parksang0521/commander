@@ -29,7 +29,7 @@ function taurusMesh(){if(TAURUS)return TAURUS.clone(true);const G=new THREE.Grou
   shadows(G);TAURUS=G;return G.clone(true);}
 function addTaurus(g,pylonRef){const c=storeC(pylonRef),bb=new THREE.Box3().setFromObject(STORE[pylonRef]),m=taurusMesh();m.position.set(c.x,bb.max.y-.34,c.z+.15);m.userData.wt='TAURUS';g.add(m);snug(g,m,'taurus|'+pylonRef);}
 // 무장을 파일런·CFT 랙에 밀착: 무장 윗면에서 위로 광선을 쏴 기체(파일런)까지 남은 틈만큼 올림 (기종·위치별로 한 번 계산해 재사용)
-const SNUG={},_rc=new THREE.Raycaster(),_up=new THREE.Vector3(0,1,0);
+const SNUG={'st|GBU31|gbu12-lc1':.06,'st|GBU31|gbu12-lc3':.06,'st|GBU31|gbu12-rc1':.06,'st|GBU31|gbu12-rc3':.06},_rc=new THREE.Raycaster(),_up=new THREE.Vector3(0,1,0);
 function snug(g,m,key){if(/\|aim(9|120)-/.test(key))return;if(SNUG[key]!==undefined){m.position.y+=SNUG[key];return;}
   if(/^f15e\|aim(9|120)-/.test(key)){const b=new THREE.Box3().setFromObject(m),cy=(b.min.y+b.max.y)/2-g.position.y;SNUG[key]=2.24-cy;m.position.y+=SNUG[key];return;}   // 2026-12-08: F-15 날개 파일런 레일 미사일은 파일런 옆 레일 높이(중심 2.24m)로 — 날개 밑면에 붙여 너무 높았음
   const air=g.children[0];g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m),L=bb.max.z-bb.min.z,Wd=bb.max.x-bb.min.x,ws=new THREE.Vector3(),dn=new THREE.Vector3(0,-1,0);

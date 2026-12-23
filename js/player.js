@@ -248,7 +248,10 @@ function resetLoad(){for(const k in st.loaded){const l=st.loaded[k];if(l.name)ST
 
 /* ---------- 메뉴 ---------- */
 function renderMenu(){}
-function lock(){if(TOUCH||towerMode){fallback=true;return;}try{const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{fallback=true;});}catch(e){fallback=true;}}
+function lock(){if(TOUCH||towerMode){fallback=true;return;}try{const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){lockFail();}}
+// 2026-12-23: 브라우저는 ESC 직후 1초쯤 마우스 고정을 거절함 → 예전엔 한 번 거절되면 우클릭 고정이 계속 꺼졌음. 이제 잠시 뒤 다시 시도하고, 한 번도 된 적 없을 때만 끌어서 보기로 바꿈
+var lkN=0,lkT=0,lkOK=false;
+function lockFail(){if(TOUCH||towerMode||lkT)return;if(++lkN<3){lkT=setTimeout(()=>{lkT=0;if(st.playing&&!locked&&!mapOpen&&!uiOpen&&!freeCur&&!towerMode)lock();},1300);return;}lkN=0;if(lkOK){freeCur=true;toast('화면 고정됨 — 우클릭하면 시점 이동');}else fallback=true;}
 function play(){st.playing=true;$('menu').hidden=$('pause').hidden=$('done').hidden=true;$('hud').hidden=false;$('touch').hidden=!TOUCH;$('topbar').hidden=false;lock();}
 function startPos(){const a=curAc();if(a==="F15E"){pos.set(8,1.7,15+DZ07);yaw=Math.atan2(8,15);}else{const B=BOMBERS[a],f=B.ry?-1:1;pos.set(B.x+9,1.7,B.z+f*(B.len/2+11));yaw=Math.atan2(9,f*(B.len/2+6));}pitch=-.06;}
 $('go').onclick=()=>{if(!ready)return;initAudio();if(boarded)unboard();resetLoad();startPos();crouch=false;st.started=true;renderMission();renderLoad();play();if(curAc()!=='F15E')toast(`${AC_NAME[curAc()]} 앞입니다 · 옆의 무장 트레일러에서 폭탄을 꺼내세요`);};
@@ -257,15 +260,15 @@ $('reset').onclick=()=>{resetLoad();play();};
 const toMenu=()=>{$('pause').hidden=$('done').hidden=true;goOffice();play();toast('비행단장실');};
 $('toMenu').onclick=toMenu;$('dMenu').onclick=toMenu;
 $('dStay').onclick=()=>{$('done').hidden=true;play();};
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)freeCur=false;if(!locked&&st.playing&&!fallback&&!mapOpen&&!uiOpen&&!freeCur)pause();});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked){freeCur=false;lkN=0;lkOK=true;if(!towerMode)fallback=false;}if(!locked&&st.playing&&!fallback&&!mapOpen&&!uiOpen&&!freeCur)pause();});
 // 2026-12-22: 우클릭 = 화면 고정(마우스 커서로 버튼 클릭) ↔ 다시 우클릭 = 마우스로 시점 이동. ESC는 일시정지
-var freeCur=false;addEventListener('contextmenu',e=>{if(st.started)e.preventDefault();});addEventListener('mousedown',e=>{if(e.button!==2||TOUCH||!st.playing||towerMode||mapOpen||fallback)return;e.preventDefault();if(locked){freeCur=true;document.exitPointerLock();toast('화면 고정 — 마우스로 버튼을 누르세요 · 우클릭하면 다시 시점 이동');}else{if(uiOpen)return;freeCur=false;lock();}});addEventListener('keydown',e=>{if(e.code==='Escape'&&freeCur&&st.playing&&!uiOpen&&!mapOpen){freeCur=false;pause();}});
-document.addEventListener('pointerlockerror',()=>{fallback=true;});
+var freeCur=false;addEventListener('contextmenu',e=>{if(st.started)e.preventDefault();});addEventListener('mousedown',e=>{if(e.button!==2||TOUCH||!st.playing||towerMode||mapOpen)return;e.preventDefault();if(locked){freeCur=true;document.exitPointerLock();toast('화면 고정 — 마우스로 버튼을 누르세요 · 우클릭하면 다시 시점 이동');}else{if(uiOpen)return;freeCur=false;fallback=false;lkN=0;lock();}});addEventListener('keydown',e=>{if(e.code==='Escape'&&freeCur&&st.playing&&!uiOpen&&!mapOpen){freeCur=false;pause();}});
+document.addEventListener('pointerlockerror',lockFail);
 function pause(){st.playing=false;$('touch').hidden=true;$('topbar').hidden=true;toggleRadar(false);$('setp').hidden=true;$('bSet').classList.remove('on');joyReset();Object.keys(keys).forEach(k=>keys[k]=false);eDown=false;
   $('pInfo').textContent=`제7전술비행단장 · 소장 ★★ · 근무 ${fmtT(performance.now()-st.t0)} · 작전 중 편대 ${FLIGHTS.filter(F=>F.st!=='park').length} · 돌발상황 대응 ${EV.ok}건`;$('pause').hidden=false;}
 renderer.domElement.addEventListener('click',()=>{if(st.started&&st.playing&&!locked&&!fallback&&!freeCur)lock();});
 renderer.domElement.addEventListener('mousedown',()=>drag=true);addEventListener('mouseup',()=>drag=false);
-addEventListener('mousemove',e=>{if(!st.playing)return;if(mapOpen){if(drag){const k=2*MV.h/innerHeight;MV.cx-=e.movementX*k;MV.cz-=e.movementY*k;}return;}if(locked||(fallback&&drag)){yaw-=e.movementX*.0022/ZOOM;pitch=Math.max(-1.45,Math.min(1.35,pitch-e.movementY*.0022/ZOOM));}});
+addEventListener('mousemove',e=>{if(!st.playing)return;if(mapOpen){if(drag){const k=2*MV.h/innerHeight;MV.cx-=e.movementX*k;MV.cz-=e.movementY*k;}return;}if(locked||(drag&&!freeCur)){yaw-=e.movementX*.0022/ZOOM;pitch=Math.max(-1.45,Math.min(1.35,pitch-e.movementY*.0022/ZOOM));}});
 addEventListener('keydown',e=>{
   if(!st.playing){return;}
   keys[e.code]=true;
